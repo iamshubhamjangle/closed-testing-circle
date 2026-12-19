@@ -1,36 +1,39 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Closed Testing Circle
 
-## Getting Started
+Community web app that organises Android developers into cohorts of 16 for a 15-day Google Play closed-testing cycle. See [docs/requirements.md](docs/requirements.md).
 
-First, run the development server:
+**Stack:** Next.js (App Router) · TypeScript · Tailwind · shadcn/ui · TanStack Query · zod · Drizzle ORM + `pg` on Supabase Postgres · better-auth (Google OAuth only) · ESLint
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+## Routes
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+- Public: `/` landing, `/blog` and `/blog/[slug]` (content in `src/content/blog.ts`), `/privacy`, `/terms`, `/community-guidelines` (content in `src/content/legal.ts`), `sitemap.xml`, `robots.txt`
+- Signed in: `/dashboard` (logo links here), `/my-apps`, `/testing`, `/replacements`, `/profile`. Leaderboard is a Top users card on the dashboard (coming soon).
+- Legal text is a draft: have a lawyer review it before launch. Design context is in `PRODUCT.md`.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Current slice
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+- Google sign-in, then onboarding (public username + lowest device Android version)
+- Shell with tabs Home / My Apps / Testing / Replacements / Leaderboard and Profile in the avatar menu (desktop top tabs, mobile bottom bar)
+- My Apps: register and list apps, with shared zod validation (client and server)
+- Testing, Replacements and Leaderboard are placeholders. Matchmaking, cohorts, check-ins, feedback and points are not built yet.
 
-## Learn More
+## Setup
 
-To learn more about Next.js, take a look at the following resources:
+1. `npm install`
+2. `cp .env.example .env.local` and fill in:
+   - **Supabase:** `DATABASE_URL` (pooled, port 6543) and optionally `DIRECT_URL` (port 5432, used by migrations).
+   - **Google OAuth:** create an OAuth client (Web) in Google Cloud Console with redirect URI `http://localhost:3000/api/auth/callback/google`, then set `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET`.
+   - **better-auth:** `BETTER_AUTH_SECRET` from `openssl rand -base64 32`.
+3. `npm run db:migrate` to apply `drizzle/*.sql`
+4. `npm run dev`
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Scripts
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+`dev`, `build`, `lint`, `typecheck`, `db:generate` (after schema changes), `db:migrate`, `db:push`, `db:studio`.
 
-## Deploy on Vercel
+## Notes
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- All tables have Row Level Security enabled with no policies, so Supabase's public REST API can't read them. The app connects directly with the Postgres role, which bypasses RLS. Don't add the Supabase anon key to this app without writing policies.
+- Android versions are stored as major version numbers (e.g. 10). Extend `MAX_ANDROID_VERSION` in `src/lib/android.ts` as new releases ship.
+- Next.js here has `cacheComponents` on; auth-dependent routes stream behind `src/app/loading.tsx`.
+- The platform can't certify Google Play opt-in status or guarantee production access; UI copy says so.
