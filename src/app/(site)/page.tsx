@@ -2,6 +2,7 @@ import { ArrowDown, ArrowRight, Check, Code2, HeartHandshake, X } from "lucide-r
 import type { Metadata } from "next";
 import Link from "next/link";
 import { CohortRing } from "@/components/cohort-ring";
+import { GitHubMark, REPO_URL } from "@/components/github-mark";
 import { SignInOrDashboard } from "@/components/auth-cta";
 import { POSTS } from "@/content/blog";
 
@@ -64,8 +65,15 @@ export default function LandingPage() {
             <li className="inline-flex items-center gap-1.5 rounded-full bg-signal px-3 py-1 text-sm font-semibold text-signal-foreground">
               <HeartHandshake className="size-4" aria-hidden /> Free forever
             </li>
-            <li className="inline-flex items-center gap-1.5 rounded-full bg-accent px-3 py-1 text-sm font-semibold text-accent-foreground">
-              <Code2 className="size-4" aria-hidden /> Open source
+            <li>
+              <a
+                href={REPO_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 rounded-full bg-accent px-3 py-1 text-sm font-semibold text-accent-foreground transition-colors hover:bg-primary hover:text-primary-foreground"
+              >
+                <GitHubMark /> Open source on GitHub
+              </a>
             </li>
           </ul>
           <h1 className="font-display text-[clamp(2.5rem,5.6vw,4.5rem)] font-extrabold leading-[0.98] text-balance">
@@ -211,9 +219,20 @@ export default function LandingPage() {
       {/* Free and open source */}
       <section className="mx-auto w-full max-w-6xl px-5 pt-16 md:pt-24">
         <div className="grid gap-6 rounded-[1.75rem] border bg-card p-6 md:grid-cols-[1fr_1.6fr] md:items-center md:p-10">
-          <h2 className="font-display text-3xl font-bold text-balance md:text-[2.5rem] md:leading-[1.05]">
-            Free for every member, open to every contributor
-          </h2>
+          <div className="space-y-5">
+            <h2 className="font-display text-3xl font-bold text-balance md:text-[2.5rem] md:leading-[1.05]">
+              Free for every member, open to every contributor
+            </h2>
+            <a
+              href={REPO_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex h-10 items-center gap-2 rounded-xl bg-inverse px-4 text-sm font-semibold text-inverse-foreground transition-opacity hover:opacity-90"
+            >
+              <GitHubMark /> View on GitHub
+              <ArrowRight className="size-4" aria-hidden />
+            </a>
+          </div>
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="flex gap-3">
               <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-signal text-signal-foreground">

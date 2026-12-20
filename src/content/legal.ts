@@ -34,7 +34,7 @@ export const LEGAL: Record<LegalDoc["slug"], LegalDoc> = {
       { type: "h2", text: "Cookies" },
       { type: "p", text: "We use only the cookies needed to sign you in and keep your session secure. We do not use advertising or tracking cookies." },
       { type: "h2", text: "Open source" },
-      { type: "p", text: "The source code of Closed Testing Circle is open and public. Anyone can read it and contribute, but your personal data is never part of the code. Contributors do not get access to user data through contributing." },
+      { type: "p", text: "The source code of Closed Testing Circle is open and public at https://github.com/iamshubhamjangle/closed-testing-circle. Anyone can read it and contribute, but your personal data is never part of the code. Contributors do not get access to user data through contributing." },
       { type: "h2", text: "Sponsored content" },
       { type: "p", text: "There is no advertising or sponsored content today. To cover hosting costs in the future, we may add a clearly labelled sponsored section on the home page featuring a few apps. If that happens, it will be a plain placement with no ad tracking, and we will not sell or share your personal data with sponsors. We will update this policy before it goes live." },
       { type: "h2", text: "Where data is kept" },
@@ -57,7 +57,7 @@ export const LEGAL: Record<LegalDoc["slug"], LegalDoc> = {
       { type: "h2", text: "Possible sponsored section" },
       { type: "p", text: "If running costs ever require it, we may add a clearly labelled sponsored section on the home page that features a few apps. This is not active now. It would never change what you pay (nothing), and sponsors get no access to your data." },
       { type: "h2", text: "Open source" },
-      { type: "p", text: "The source code is open source under the MIT License and anyone may contribute under the rules in CONTRIBUTING.md. The project and the hosted service are owned and managed by Shubham, who decides what is merged and run. The name and logo of Closed Testing Circle are not licensed for use by others." },
+      { type: "p", text: "The source code (https://github.com/iamshubhamjangle/closed-testing-circle) is open source under the MIT License and anyone may contribute under the rules in CONTRIBUTING.md. The project and the hosted service are owned and managed by Shubham, who decides what is merged and run. The name and logo of Closed Testing Circle are not licensed for use by others." },
       { type: "h2", text: "Your responsibilities" },
       { type: "ul", items: [
         "You are responsible for configuring your Google Play testing tracks and complying with Google Play policies.",

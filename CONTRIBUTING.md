@@ -1,6 +1,6 @@
 # Contributing to Closed Testing Circle
 
-Closed Testing Circle is open source and free for everyone, and contributions are welcome. The project and the hosted service are owned and managed by Shubham, who has the final say on what gets merged.
+Closed Testing Circle is open source ([https://github.com/iamshubhamjangle/closed-testing-circle](https://github.com/iamshubhamjangle/closed-testing-circle)) and free for everyone, and contributions are welcome. The project and the hosted service are owned and managed by Shubham, who has the final say on what gets merged.
 
 ## Before you start
 
@@ -10,7 +10,7 @@ Closed Testing Circle is open source and free for everyone, and contributions ar
 
 ## Opening a pull request
 
-1. Fork the repo and create a branch from `main`, named for the change (`fix/checkin-timezone`, `feat/leaderboard`).
+1. Fork the repo on GitHub and create a branch from `main`, named for the change (`fix/checkin-timezone`, `feat/leaderboard`).
 2. Keep each PR focused on one thing. Smaller PRs get reviewed faster.
 3. Run `npm run lint` and `npm run typecheck` (and `npm run build` for larger changes) and fix what they report.
 4. If you changed the database schema, run `npm run db:generate` and commit the generated migration in `drizzle/`.
@@ -37,7 +37,7 @@ This adds a `Signed-off-by: Your Name <you@example.com>` line and means you wrot
 
 ## Reporting bugs and security issues
 
-Open an issue with steps to reproduce, what you expected, and screenshots if relevant. For security problems, don't open a public issue; contact the maintainer privately instead.
+Open an issue on GitHub with steps to reproduce, what you expected, and screenshots if relevant. For security problems, don't open a public issue; contact the maintainer privately instead.
 
 ## Conduct
 

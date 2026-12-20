@@ -13,6 +13,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { GitHubMark, REPO_URL } from "@/components/github-mark";
 import { ThemeSubmenu } from "@/components/theme-menu";
 import { authClient } from "@/lib/auth-client";
 
@@ -30,7 +31,7 @@ export function UserMenu({ name, image }: { name: string; image?: string | null 
           <AvatarFallback className="bg-accent font-semibold text-accent-foreground">{name.trim().slice(0, 1).toUpperCase()}</AvatarFallback>
         </Avatar>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="min-w-52">
+      <DropdownMenuContent align="end" className="min-w-60">
         <DropdownMenuGroup>
           <DropdownMenuLabel>{name}</DropdownMenuLabel>
         </DropdownMenuGroup>
@@ -39,6 +40,17 @@ export function UserMenu({ name, image }: { name: string; image?: string | null 
           <User /> Profile
         </DropdownMenuItem>
         <ThemeSubmenu />
+        <DropdownMenuSeparator />
+        <DropdownMenuItem
+          render={<a href={REPO_URL} target="_blank" rel="noopener noreferrer" />}
+          className="items-start"
+        >
+          <GitHubMark className="mt-0.5" />
+          <span className="flex flex-col">
+            <span>Contribute on GitHub</span>
+            <span className="text-xs text-muted-foreground">Open source. Report a bug or open a pull request.</span>
+          </span>
+        </DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuItem
           onClick={async () => {

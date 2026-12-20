@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { AuthCta } from "@/components/auth-cta";
+import { GitHubMark, REPO_URL } from "@/components/github-mark";
 import { Logo, LogoMark } from "@/components/logo";
 
 const FOOTER_LINKS = [
@@ -22,6 +23,16 @@ export default function SiteLayout({ children }: { children: React.ReactNode }) 
             <Link href="/blog" className="hidden rounded-lg px-3 py-1.5 text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground sm:block">
               Blog
             </Link>
+            <a
+              href={REPO_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="Closed Testing Circle on GitHub"
+              title="View the source on GitHub"
+              className="grid size-9 place-items-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground"
+            >
+              <GitHubMark className="size-5" />
+            </a>
             <AuthCta />
           </nav>
         </div>
@@ -45,6 +56,14 @@ export default function SiteLayout({ children }: { children: React.ReactNode }) 
                 {l.label}
               </Link>
             ))}
+            <a
+              href={REPO_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 text-inverse-foreground/70 hover:text-signal"
+            >
+              <GitHubMark className="size-3.5" /> GitHub
+            </a>
           </nav>
         </div>
       </footer>

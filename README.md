@@ -4,7 +4,7 @@ Community web app that organises Android developers into cohorts of 16 for a 15-
 
 **Stack:** Next.js (App Router) · TypeScript · Tailwind · shadcn/ui · TanStack Query · zod · Drizzle ORM + `pg` on Supabase Postgres · better-auth (Google OAuth only) · ESLint
 
-Open source under the [MIT License](LICENSE), free for users forever, and owned and managed by Shubham. Contributions are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md).
+Open source under the [MIT License](LICENSE), free for users forever, and owned and managed by Shubham. Source: [https://github.com/iamshubhamjangle/closed-testing-circle](https://github.com/iamshubhamjangle/closed-testing-circle). Contributions are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Routes
 
