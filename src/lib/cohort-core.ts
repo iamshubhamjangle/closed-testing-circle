@@ -1,6 +1,6 @@
 // Cohort formation and completion. No "server-only" import and relative paths only,
 // so scripts/seed.ts (run with tsx) can use it too.
-import { and, asc, eq, inArray, isNull, lte, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull, lte, ne, sql } from "drizzle-orm";
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
 import * as schema from "../db/schema";
 import { COHORT_SIZE, DAY_MS, PREP_MS, TEST_DAYS } from "./cohort-phase";
@@ -115,7 +115,10 @@ export async function finalizeCohorts(db: Database, now = serverNow()) {
       ));
     const appIds = members.flatMap((m) => (m.appId ? [m.appId] : []));
     if (appIds.length) {
-      await tx.update(app).set({ status: "completed", updatedAt: at }).where(inArray(app.id, appIds));
+      await tx
+        .update(app)
+        .set({ status: "completed", updatedAt: at })
+        .where(and(inArray(app.id, appIds), ne(app.status, "dropped")));
     }
     await tx.update(cohort).set({ completedAt: at }).where(inArray(
       cohort.id,

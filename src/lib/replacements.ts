@@ -57,7 +57,7 @@ export async function listOpenSpots(now = serverNow()): Promise<OpenSpot[]> {
       id: cohort.id,
       formedAt: cohort.formedAt,
       active: sql<number>`count(*) filter (where ${cohortMember.status} = 'active')`.mapWith(Number),
-      apps: sql<number>`count(${cohortMember.appId})`.mapWith(Number),
+      apps: sql<number>`count(${cohortMember.appId}) filter (where ${cohortMember.status} <> 'dropped')`.mapWith(Number),
     })
     .from(cohort)
     .innerJoin(cohortMember, eq(cohortMember.cohortId, cohort.id))

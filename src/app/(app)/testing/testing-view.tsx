@@ -78,7 +78,8 @@ export function TestingView() {
   if (!data.cohort) return <NoCohort reports={data.reports ?? []} matching={!!data.matching} />;
 
   const v = data.cohort;
-  const others = v.apps.filter((a) => !a.isMine);
+  const others = v.apps.filter((a) => !a.isMine && !a.dropped);
+  const dropped = v.apps.filter((a) => a.dropped);
   const mine = v.apps.find((a) => a.isMine) ?? null;
   const open = v.apps.find((a) => a.id === threadsFor) ?? null;
   const finished = v.cohort.phase === "completed";
@@ -146,6 +147,30 @@ export function TestingView() {
           {installing && <PrepDone view={v} />}
         </section>
 
+        {dropped.length > 0 && (
+          <section aria-labelledby="dropped-apps" className="space-y-2">
+            <h2 id="dropped-apps" className="text-sm font-semibold">Dropped from this cohort</h2>
+            <p className="text-xs text-muted-foreground">
+              These developers left mid-cycle, so their apps no longer need installs or check-ins. Threads stay
+              readable.
+            </p>
+            <ul className="flex flex-wrap gap-2">
+              {dropped.map((a) => (
+                <li key={a.id}>
+                  <button
+                    type="button"
+                    onClick={() => setThreadsFor(a.id)}
+                    className="inline-flex items-center gap-2 rounded-full border border-dashed bg-muted/40 px-3 py-1 text-sm text-muted-foreground hover:bg-muted"
+                  >
+                    <span className="line-through">{a.name}</span>
+                    <Badge variant="outline" className="h-5 px-1.5 text-[0.65rem]">Dropped</Badge>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
         {mine && v.myApp && <MyAppSection app={mine} view={v} onThreads={() => setThreadsFor(mine.id)} />}
 
         {!finished && v.me.status !== "dropped" && <LeaveCohort view={v} onLeft={refresh} />}
@@ -156,7 +181,7 @@ export function TestingView() {
         </p>
       </div>
 
-      <ThreadsDialog app={open} readOnly={finished || v.me.status === "dropped"} onOpenChange={(o) => !o && setThreadsFor(null)} />
+      <ThreadsDialog app={open} readOnly={finished || v.me.status === "dropped" || !!open?.dropped} onOpenChange={(o) => !o && setThreadsFor(null)} />
     </>
   );
 }
@@ -697,7 +722,7 @@ function LeaveCohort({ view: v, onLeft }: { view: CohortView; onLeft: () => void
             their testers.{" "}
             {replacement
               ? "You'll be free to join another cohort or add apps."
-              : "Your app stays in the cohort until it finishes, but you won't be able to check in again."}
+              : "Your app will be pulled from testing and marked Dropped for the cohort. You'll be free to add apps or join another cohort."}
           </p>
         </div>
         {confirming ? (

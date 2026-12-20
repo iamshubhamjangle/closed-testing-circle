@@ -1,7 +1,7 @@
 import { and, count, eq, isNull } from "drizzle-orm";
 import { NextResponse } from "next/server";
 import { db } from "@/db";
-import { cohort, cohortMember } from "@/db/schema";
+import { app, cohort, cohortMember } from "@/db/schema";
 import { getApiSession, unauthorized } from "@/lib/api";
 import { conflict, forbidden } from "@/lib/cohort-api";
 import { lock } from "@/lib/cohort-core";
@@ -10,7 +10,8 @@ import { REPLACEMENT_THRESHOLD, cohortPhase } from "@/lib/cohort-phase";
 
 /**
  * Leave a running cohort instead of going quiet. The spot opens for a replacement straight away.
- * An owner's app stays in the cohort; a replacement (no app) is free to join or add apps again.
+ * An owner's app is pulled from testing (marked dropped, still listed so the cohort knows).
+ * Either way the user is free to join another cohort or add apps again.
  */
 export async function POST(req: Request) {
   const session = await getApiSession(req);
@@ -26,6 +27,9 @@ export async function POST(req: Request) {
   await db.transaction(async (tx) => {
     await lock(tx);
     await tx.update(cohortMember).set({ status: "dropped" }).where(eq(cohortMember.id, member.id));
+    if (member.appId) {
+      await tx.update(app).set({ status: "dropped", updatedAt: new Date() }).where(eq(app.id, member.appId));
+    }
     const [{ n }] = await tx
       .select({ n: count() })
       .from(cohortMember)

@@ -1,5 +1,5 @@
 import "server-only";
-import { and, asc, count, countDistinct, desc, eq, inArray, isNotNull, isNull, lte, ne, or, sql } from "drizzle-orm";
+import { and, asc, count, countDistinct, desc, eq, inArray, isNull, lte, ne, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { db } from "@/db";
 import {
@@ -60,12 +60,12 @@ export async function getMembership(userId: string) {
     .select({ member: cohortMember, cohort })
     .from(cohortMember)
     .innerJoin(cohort, eq(cohort.id, cohortMember.cohortId))
-    // A replacement who left has no app in the cohort, so they're free again.
     .where(
       and(
         eq(cohortMember.userId, userId),
         isNull(cohort.completedAt),
-        or(ne(cohortMember.status, "dropped"), isNotNull(cohortMember.appId)),
+        // Leaving frees the user: a leaver's app is pulled from testing too.
+        ne(cohortMember.status, "dropped"),
       ),
     )
     .orderBy(desc(cohort.formedAt))
@@ -76,8 +76,9 @@ export async function getMembership(userId: string) {
 /** The cohort that holds an app, plus the caller's membership in it (null if not a member). */
 export async function getAppCohortAccess(userId: string, appId: string) {
   const [holder] = await db
-    .select({ cohortId: cohortMember.cohortId, ownerId: cohortMember.userId })
+    .select({ cohortId: cohortMember.cohortId, ownerId: cohortMember.userId, appStatus: app.status })
     .from(cohortMember)
+    .innerJoin(app, eq(app.id, cohortMember.appId))
     .where(eq(cohortMember.appId, appId))
     .limit(1);
   if (!holder) return null;
@@ -88,18 +89,18 @@ export async function getAppCohortAccess(userId: string, appId: string) {
     .where(and(eq(cohortMember.cohortId, holder.cohortId), eq(cohortMember.userId, userId)))
     .limit(1);
   if (!row) return null;
-  return { ...row, appOwnerId: holder.ownerId };
+  return { ...row, appOwnerId: holder.ownerId, appDropped: holder.appStatus === "dropped" };
 }
 
 /** Check-in days completed vs missed for a member, over the days that have fully elapsed. */
 function missedDays(
   c: Pick<Cohort, "formedAt">,
-  m: Pick<CohortMember, "joinedAt" | "appId">,
+  m: Pick<CohortMember, "joinedAt" | "appId" | "status">,
   elapsedDays: number,
   perDay: Map<number, number>,
   appsInCohort: number,
 ) {
-  const required = appsInCohort - (m.appId ? 1 : 0);
+  const required = appsInCohort - (m.appId && m.status !== "dropped" ? 1 : 0);
   let missed = 0;
   for (let d = firstAccountableDay(c.formedAt, m.joinedAt); d <= elapsedDays; d++) {
     if ((perDay.get(d) ?? 0) < required) missed++;
@@ -125,6 +126,8 @@ export type CohortAppDTO = {
   todayFeedback: string | null;
   threadCount: number;
   unreadCount: number;
+  /** The owner left mid-cycle and the app was pulled from testing. */
+  dropped: boolean;
 };
 
 export type CohortView = {
@@ -212,7 +215,7 @@ export async function getCohortView(userId: string): Promise<CohortView | null> 
       : Promise.resolve([{ n: 0 }]),
   ]);
 
-  const appsInCohort = members.filter((m) => m.app).length;
+  const appsInCohort = members.filter((m) => m.app && m.app.status !== "dropped").length;
 
   // Keep member status in step with the rules: 2 missed days = inactive; at 14 active, look for replacements.
   const perDayByTester = new Map<string, Map<number, number>>();
@@ -272,11 +275,13 @@ export async function getCohortView(userId: string): Promise<CohortView | null> 
             todayFeedback: today.get(a.id) ?? null,
             threadCount: threads.get(a.id)?.threads ?? 0,
             unreadCount: threads.get(a.id)?.unread ?? 0,
+            dropped: a.status === "dropped",
           },
         ]
       : [],
   );
-  const others = apps.filter((a) => !a.isMine);
+  // Dropped apps are listed for the record but no longer installed or checked in.
+  const others = apps.filter((a) => !a.isMine && !a.dropped);
 
   const history: CohortView["history"] = [];
   const lastDay = phase.phase === "testing" ? phase.day : phase.phase === "completed" ? TEST_DAYS : 0;

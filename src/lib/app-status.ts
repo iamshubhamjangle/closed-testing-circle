@@ -10,6 +10,8 @@ export function statusLabel(status: string, found: number) {
       return "Testing";
     case "completed":
       return "Completed";
+    case "dropped":
+      return "Dropped";
     case "draft":
       return "Draft";
     default:

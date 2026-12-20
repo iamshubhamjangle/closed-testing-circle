@@ -113,7 +113,7 @@ async function regularDummyCohortIds() {
 }
 
 /**
- * A dummies-only cohort on Day `day` where `spots` testers left (marked dropped; their apps stay),
+ * A dummies-only cohort on Day `day` where `spots` testers left (marked dropped; their apps are dropped too),
  * so it shows open spots for the replacement flow. Rebuilt from scratch on every run.
  */
 async function seedOpenCohort(spots: number, day: number) {
@@ -167,6 +167,9 @@ async function seedOpenCohort(spots: number, day: number) {
       status: i >= active ? ("dropped" as const) : ("active" as const),
     })),
   );
+  // Leavers' apps are pulled from testing, like the real "Leave cohort" action.
+  const leftApps = members.slice(active).map((m) => m.appId);
+  if (leftApps.length) await db.update(app).set({ status: "dropped" }).where(inArray(app.id, leftApps));
   await db.insert(cohortInstall).values(
     members.flatMap((m) => members.filter((o) => o.appId !== m.appId).map((o) => ({ cohortId: c.id, testerId: m.userId, appId: o.appId }))),
   );

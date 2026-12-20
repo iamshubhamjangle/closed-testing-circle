@@ -21,11 +21,16 @@ export function conflict(message: string) {
 export function cohortError(
   access: Access,
   userId: string,
-  { allowCompleted = false, allowOwnApp = false }: { allowCompleted?: boolean; allowOwnApp?: boolean } = {},
+  {
+    allowCompleted = false,
+    allowOwnApp = false,
+    allowDroppedApp = false,
+  }: { allowCompleted?: boolean; allowOwnApp?: boolean; allowDroppedApp?: boolean } = {},
 ) {
   if (!access) return forbidden();
   if (access.member.status === "dropped") return forbidden("You've left this cohort");
   if (!allowOwnApp && access.appOwnerId === userId) return conflict("This is your own app");
+  if (!allowDroppedApp && access.appDropped) return conflict("This app was dropped from the cohort");
   if (!allowCompleted && (access.cohort.completedAt || cohortPhase(access.cohort.formedAt, serverNow()).phase === "completed")) {
     return conflict("This cohort has finished");
   }

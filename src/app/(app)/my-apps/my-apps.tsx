@@ -123,7 +123,7 @@ export function MyApps() {
                   <LinkChip label="Opt-in link" href={a.optInUrl} />
                   {a.installUrl && <LinkChip label="Play listing" href={a.installUrl} />}
                   {a.googleGroupUrl && <LinkChip label="Google Group" href={a.googleGroupUrl} />}
-                  {(a.status === "completed" || a.status === "testing") && (
+                  {(a.status === "completed" || a.status === "testing" || a.status === "dropped") && (
                     <Link
                       href={`/reports/${a.id}`}
                       className={buttonVariants({ variant: a.status === "completed" ? "outline" : "ghost", size: "sm", className: "ml-auto" })}

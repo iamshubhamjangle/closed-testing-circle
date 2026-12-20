@@ -8,6 +8,7 @@ export const APP_STATUSES = [
   "in_matchmaking",
   "testing",
   "completed",
+  "dropped", // the owner left their cohort mid-cycle; the app was pulled from testing
 ] as const;
 export const appStatus = pgEnum("app_status", APP_STATUSES);
 

@@ -13,6 +13,7 @@ const VARIANT: Record<string, Variant> = {
   queued: "secondary",
   testing: "success",
   completed: "signal",
+  dropped: "outline",
 };
 
 /** App status chip. Labels come from lib/app-status; this only decides colour. */

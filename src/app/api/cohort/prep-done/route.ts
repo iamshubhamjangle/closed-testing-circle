@@ -1,7 +1,7 @@
 import { and, count, eq, isNotNull, ne } from "drizzle-orm";
 import { NextResponse } from "next/server";
 import { db } from "@/db";
-import { cohortInstall, cohortMember } from "@/db/schema";
+import { app, cohortInstall, cohortMember } from "@/db/schema";
 import { getApiSession, unauthorized } from "@/lib/api";
 import { conflict, forbidden } from "@/lib/cohort-api";
 import { getMembership, serverNow } from "@/lib/cohorts";
@@ -22,7 +22,8 @@ export async function POST(req: Request) {
     db
       .select({ n: count() })
       .from(cohortMember)
-      .where(and(eq(cohortMember.cohortId, cohort.id), isNotNull(cohortMember.appId), ne(cohortMember.userId, me))),
+      .innerJoin(app, eq(app.id, cohortMember.appId))
+      .where(and(eq(cohortMember.cohortId, cohort.id), isNotNull(cohortMember.appId), ne(cohortMember.userId, me), ne(app.status, "dropped"))),
     db
       .select({ n: count() })
       .from(cohortInstall)

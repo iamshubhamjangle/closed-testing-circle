@@ -19,7 +19,7 @@ export async function GET(req: Request, ctx: RouteContext<"/api/cohort/apps/[app
   const me = session.user.id;
 
   const access = await getAppCohortAccess(me, appId);
-  const denied = cohortError(access, me, { allowCompleted: true, allowOwnApp: true });
+  const denied = cohortError(access, me, { allowCompleted: true, allowOwnApp: true, allowDroppedApp: true });
   if (denied) return denied;
 
   const rows = await db
