@@ -1,37 +1,61 @@
 "use client";
 
+import { Roboto } from "next/font/google";
 import { useState } from "react";
-import { Button } from "@/components/ui/button";
 import { authClient } from "@/lib/auth-client";
+import { cn } from "@/lib/utils";
 
+// Google's sign-in branding uses Roboto Medium for the label.
+const roboto = Roboto({ weight: "500", subsets: ["latin"], display: "swap" });
+
+/** The official four-colour Google "G". Brand colours are fixed by Google, so they are not theme tokens. */
+export function GoogleG({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 48 48" className={cn("size-5 shrink-0", className)} aria-hidden>
+      <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z" />
+      <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z" />
+      <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z" />
+      <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z" />
+    </svg>
+  );
+}
+
+/**
+ * Sign-in button following Google's branding guidelines: the light style (white fill,
+ * #747775 outline, #1F1F1F text) on light themes and the dark style (#131314 fill,
+ * #8E918F outline, #E3E3E3 text) on dark themes, with the unaltered G and Roboto Medium.
+ */
 export function GoogleSignInButton({
   className,
-  variant = "default",
   size = "lg",
   label = "Continue with Google",
 }: {
   className?: string;
-  variant?: React.ComponentProps<typeof Button>["variant"];
-  size?: React.ComponentProps<typeof Button>["size"];
+  size?: "default" | "lg";
   label?: string;
 }) {
   const [pending, setPending] = useState(false);
   return (
-    <Button
-      size={size}
-      variant={variant}
-      className={className}
+    <button
+      type="button"
       disabled={pending}
       onClick={async () => {
         setPending(true);
         await authClient.signIn.social({ provider: "google", callbackURL: "/dashboard" });
         setPending(false);
       }}
+      className={cn(
+        roboto.className,
+        "inline-flex shrink-0 items-center justify-center gap-3 rounded-full border whitespace-nowrap transition-colors outline-none select-none",
+        "border-[#747775] bg-white text-[#1f1f1f] hover:bg-[#f2f2f2] active:bg-[#e8e8e8]",
+        "dark:border-[#8e918f] dark:bg-[#131314] dark:text-[#e3e3e3] dark:hover:bg-[#1f1f20] dark:active:bg-[#2a2a2b]",
+        "focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-60",
+        size === "lg" ? "h-11 pr-5 pl-4 text-[15px]" : "h-10 pr-4 pl-3 text-sm",
+        className,
+      )}
     >
-      <svg viewBox="0 0 24 24" className="size-4" aria-hidden>
-        <path fill="#EA4335" d="M12 10.2v3.9h5.5c-.2 1.4-1.7 4.1-5.5 4.1-3.3 0-6-2.7-6-6.1s2.7-6.1 6-6.1c1.9 0 3.1.8 3.8 1.5l2.6-2.5C16.7 3.4 14.6 2.4 12 2.4 6.9 2.4 2.8 6.5 2.8 12s4.1 9.6 9.2 9.6c5.3 0 8.8-3.7 8.8-9 0-.6-.1-1.1-.2-1.5H12z" />
-      </svg>
-      {pending ? "Redirecting…" : label}
-    </Button>
+      <GoogleG />
+      <span>{pending ? "Redirecting…" : label}</span>
+    </button>
   );
 }

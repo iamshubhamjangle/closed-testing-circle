@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { GoogleSignInButton } from "@/components/google-sign-in-button";
+import { SignInOrDashboard } from "@/components/auth-cta";
 import { Prose } from "@/components/prose";
 import { POSTS, formatDate, getPost } from "@/content/blog";
 
@@ -56,7 +56,7 @@ export default async function BlogPost({ params }: PageProps<"/blog/[slug]">) {
 
       <aside className="mt-16 flex flex-col items-start gap-4 rounded-2xl bg-panel p-6 text-panel-foreground sm:flex-row sm:items-center sm:justify-between">
         <p className="font-display text-2xl font-bold text-panel-foreground">Need testers for your closed test?</p>
-        <GoogleSignInButton variant="panel" className="w-full sm:w-fit" />
+        <SignInOrDashboard label="Sign in with Google" className="w-full sm:w-fit" />
       </aside>
 
       <nav aria-label="More posts" className="mt-12 grid gap-4 sm:grid-cols-2">

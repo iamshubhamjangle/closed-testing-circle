@@ -4,6 +4,8 @@ Community web app that organises Android developers into cohorts of 16 for a 15-
 
 **Stack:** Next.js (App Router) · TypeScript · Tailwind · shadcn/ui · TanStack Query · zod · Drizzle ORM + `pg` on Supabase Postgres · better-auth (Google OAuth only) · ESLint
 
+Open source under the [MIT License](LICENSE), free for users forever, and owned and managed by Shubham. Contributions are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md).
+
 ## Routes
 
 - Public: `/` landing, `/blog` and `/blog/[slug]` (content in `src/content/blog.ts`), `/privacy`, `/terms`, `/community-guidelines` (content in `src/content/legal.ts`), `sitemap.xml`, `robots.txt`
@@ -44,3 +46,7 @@ Community web app that organises Android developers into cohorts of 16 for a 15-
 - Android versions are stored as major version numbers (e.g. 10). Extend `MAX_ANDROID_VERSION` in `src/lib/android.ts` as new releases ship.
 - Next.js here has `cacheComponents` on; auth-dependent routes stream behind `src/app/loading.tsx`.
 - The platform can't certify Google Play opt-in status or guarantee production access; UI copy says so.
+
+## Contributing and license
+
+Open a PR following [CONTRIBUTING.md](CONTRIBUTING.md): keep it focused, summarize the change, add screenshots for UI changes, and sign off your commits (`git commit -s`). The code is MIT licensed; the "Closed Testing Circle" name and hosted service are managed by the maintainer. The app is free to use with no charges, and runs on Vercel and Supabase free tiers.
