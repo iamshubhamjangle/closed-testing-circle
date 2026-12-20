@@ -24,7 +24,6 @@ export function GoogleSignInButton({
       disabled={pending}
       onClick={async () => {
         setPending(true);
-        // New users are sent on to onboarding by the dashboard layout.
         await authClient.signIn.social({ provider: "google", callbackURL: "/dashboard" });
         setPending(false);
       }}

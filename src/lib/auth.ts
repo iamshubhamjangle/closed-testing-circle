@@ -15,14 +15,6 @@ export const auth = betterAuth({
       clientSecret: process.env.GOOGLE_CLIENT_SECRET ?? "",
     },
   },
-  user: {
-    additionalFields: {
-      // input: false -> clients can't set these via better-auth endpoints;
-      // they are written only by our validated /api/onboarding route.
-      username: { type: "string", required: false, input: false },
-      lowestAndroidVersion: { type: "number", required: false, input: false },
-    },
-  },
   plugins: [nextCookies()], // keep last
 });
 

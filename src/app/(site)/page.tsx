@@ -1,4 +1,4 @@
-import { ArrowRight } from "lucide-react";
+import { ArrowDown, ArrowRight, X } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { CohortRing } from "@/components/cohort-ring";
@@ -42,38 +42,63 @@ const jsonLd = {
   ],
 };
 
+const WONT = [
+  ["No fake installs.", "Opt-ins, check-ins and feedback come from people actually using the apps."],
+  ["No required praise.", "Positive feedback is never asked for. A clear bug report is worth more."],
+  ["No private data on display.", "Public reports never show tester emails or personal details."],
+  ["No false certainty.", "We can't confirm Google's opt-in status, so we never claim to."],
+] as const;
+
 export default function LandingPage() {
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
 
       {/* Hero */}
-      <section className="mx-auto grid w-full max-w-6xl items-center gap-10 px-5 pb-16 pt-12 md:grid-cols-[1.1fr_0.9fr] md:pb-24 md:pt-20">
+      <section className="mx-auto grid w-full max-w-6xl items-center gap-10 px-5 pb-16 pt-10 md:grid-cols-[1.05fr_0.95fr] md:gap-12 md:pb-24 md:pt-16">
         <div className="space-y-7">
-          <h1 className="font-display text-[clamp(2.5rem,6vw,4.75rem)] font-medium leading-[1.02] tracking-[-0.03em] text-balance">
+          <h1 className="font-display text-[clamp(2.75rem,6.4vw,5.25rem)] font-extrabold leading-[0.95] text-balance">
             Sixteen apps. Fifteen days. Fifteen real testers for yours.
           </h1>
-          <p className="max-w-[52ch] text-lg text-muted-foreground">
+          <p className="max-w-[50ch] text-lg text-muted-foreground">
             A closed-testing circle for Android developers. Test each other&apos;s apps, trade honest
             feedback, and find the testers Google Play&apos;s closed-testing requirement calls for.
           </p>
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-5">
             <GoogleSignInButton className="w-full sm:w-fit" />
-            <a href="#how" className="inline-flex items-center gap-1 text-sm font-medium text-foreground underline-offset-4 hover:underline">
-              See how it works <ArrowRight className="size-4" aria-hidden />
+            <a href="#how" className="inline-flex items-center justify-center gap-1 text-sm font-semibold text-primary underline-offset-4 hover:underline">
+              See how it works <ArrowDown className="size-4" aria-hidden />
             </a>
           </div>
         </div>
-        <CohortRing className="mx-auto w-full max-w-[26rem] md:max-w-none" />
+        <div className="relative overflow-hidden rounded-[2rem] bg-panel p-4 text-panel-foreground shadow-[0_30px_60px_-30px_color-mix(in_oklab,var(--panel)_70%,transparent)] sm:p-6">
+          <div className="dot-grid pointer-events-none absolute inset-0 opacity-60" aria-hidden />
+          <CohortRing className="relative mx-auto w-full max-w-[25rem]" />
+          <p className="relative mt-1 text-center text-sm text-panel-foreground/80">
+            Every member tests the other fifteen apps in the cohort.
+          </p>
+        </div>
       </section>
 
       {/* Why */}
-      <section className="border-y bg-secondary/60">
-        <div className="mx-auto grid w-full max-w-6xl gap-6 px-5 py-14 md:grid-cols-2 md:py-20">
-          <h2 className="font-display text-3xl font-medium leading-tight tracking-tight text-balance md:text-4xl">
-            Google asks for 12 testers, opted in for 14 days. Finding them alone is the hard part.
-          </h2>
-          <div className="space-y-4 text-muted-foreground">
+      <section className="border-y bg-card">
+        <div className="mx-auto grid w-full max-w-6xl gap-8 px-5 py-14 md:grid-cols-2 md:gap-12 md:py-20">
+          <div className="space-y-6">
+            <h2 className="font-display text-3xl font-bold leading-[1.05] text-balance md:text-[2.75rem]">
+              Google asks for 12 testers, opted in for 14 days. Finding them alone is the hard part.
+            </h2>
+            <dl className="grid max-w-md grid-cols-2 gap-3">
+              <div className="flex flex-col rounded-2xl bg-accent p-4">
+                <dt className="text-sm font-medium text-accent-foreground">testers opted in</dt>
+                <dd className="order-first font-display text-5xl font-extrabold text-accent-foreground">12</dd>
+              </div>
+              <div className="flex flex-col rounded-2xl bg-signal p-4 text-signal-foreground">
+                <dt className="text-sm font-medium">days in a row</dt>
+                <dd className="order-first font-display text-5xl font-extrabold">14</dd>
+              </div>
+            </dl>
+          </div>
+          <div className="space-y-4 text-muted-foreground md:pt-2 md:text-lg">
             <p>
               For personal developer accounts, closed testing is a gate before production. Most solo developers
               don&apos;t have a dozen friends with Android phones and the patience to stay opted in.
@@ -81,7 +106,7 @@ export default function LandingPage() {
             <p>
               In a circle, everyone needs testers, so everyone shows up. You test fifteen apps; fifteen people test yours.
             </p>
-            <Link href="/blog/google-play-closed-testing-requirement" className="inline-flex items-center gap-1 font-medium text-foreground underline-offset-4 hover:underline">
+            <Link href="/blog/google-play-closed-testing-requirement" className="inline-flex items-center gap-1 font-semibold text-primary underline-offset-4 hover:underline">
               Read the requirement explained <ArrowRight className="size-4" aria-hidden />
             </Link>
           </div>
@@ -89,53 +114,72 @@ export default function LandingPage() {
       </section>
 
       {/* How */}
-      <section id="how" className="mx-auto w-full max-w-6xl scroll-mt-16 px-5 py-16 md:py-24">
-        <h2 className="mb-10 max-w-xl font-display text-3xl font-medium tracking-tight text-balance md:text-4xl">
+      <section id="how" className="mx-auto w-full max-w-6xl scroll-mt-20 px-5 py-16 md:py-24">
+        <h2 className="mb-10 max-w-xl font-display text-3xl font-bold text-balance md:text-[2.75rem]">
           One cycle, start to finish
         </h2>
-        <ol className="divide-y border-y">
-          {STEPS.map((s) => (
-            <li key={s.when} className="grid gap-1 py-6 md:grid-cols-[10rem_14rem_1fr] md:gap-8">
-              <span className="font-display text-xl text-signal-ink">{s.when}</span>
-              <h3 className="font-medium">{s.title}</h3>
-              <p className="text-muted-foreground md:max-w-[56ch]">{s.text}</p>
-            </li>
-          ))}
+        <ol className="relative grid gap-4 md:grid-cols-4 md:gap-5">
+          <span aria-hidden className="absolute left-0 right-0 top-[1.15rem] hidden h-0.5 bg-[linear-gradient(90deg,var(--primary),var(--primary)_70%,var(--signal))] md:block" />
+          {STEPS.map((s, i) => {
+            const last = i === STEPS.length - 1;
+            return (
+              <li key={s.when} className="relative flex gap-4 md:block">
+                <span
+                  className={
+                    last
+                      ? "relative z-[1] inline-flex h-9 w-[5.75rem] shrink-0 items-center justify-center rounded-full md:w-auto md:justify-start bg-signal px-3.5 text-sm font-semibold text-signal-foreground"
+                      : "relative z-[1] inline-flex h-9 w-[5.75rem] shrink-0 items-center justify-center rounded-full md:w-auto md:justify-start bg-primary px-3.5 text-sm font-semibold text-primary-foreground ring-4 ring-background"
+                  }
+                >
+                  {s.when}
+                </span>
+                <div className="md:mt-5">
+                  <h3 className="font-display text-xl font-semibold">{s.title}</h3>
+                  <p className="mt-1 text-sm text-muted-foreground md:text-[0.95rem]">{s.text}</p>
+                </div>
+              </li>
+            );
+          })}
         </ol>
       </section>
 
       {/* Principles */}
-      <section className="mx-auto grid w-full max-w-6xl gap-8 px-5 pb-16 md:grid-cols-[1fr_1.4fr] md:pb-24">
-        <h2 className="font-display text-3xl font-medium tracking-tight text-balance md:text-4xl">
+      <section className="mx-auto grid w-full max-w-6xl gap-8 px-5 pb-16 md:grid-cols-[1fr_1.6fr] md:pb-24">
+        <h2 className="font-display text-3xl font-bold text-balance md:text-[2.75rem]">
           What we won&apos;t do
         </h2>
-        <ul className="divide-y border-y">
-          {[
-            ["No fake installs.", "Opt-ins, check-ins and feedback come from people actually using the apps."],
-            ["No required praise.", "Positive feedback is never asked for. A clear bug report is worth more."],
-            ["No private data on display.", "Public reports never show tester emails or personal details."],
-            ["No false certainty.", "We can't confirm Google's opt-in status, so we never claim to."],
-          ].map(([t, d]) => (
-            <li key={t} className="py-5">
-              <p className="font-medium">{t}</p>
-              <p className="text-muted-foreground">{d}</p>
+        <ul className="grid gap-3 sm:grid-cols-2">
+          {WONT.map(([t, d]) => (
+            <li key={t} className="flex gap-3 rounded-2xl border bg-card p-4">
+              <span className="grid size-7 shrink-0 place-items-center rounded-full bg-destructive/10 text-destructive">
+                <X className="size-4" strokeWidth={2.5} aria-hidden />
+              </span>
+              <div>
+                <p className="font-semibold">{t}</p>
+                <p className="text-sm text-muted-foreground">{d}</p>
+              </div>
             </li>
           ))}
         </ul>
       </section>
 
       {/* Blog teaser */}
-      <section className="border-t bg-secondary/60">
+      <section className="border-t bg-card">
         <div className="mx-auto w-full max-w-6xl px-5 py-14 md:py-20">
           <div className="mb-8 flex items-end justify-between gap-4">
-            <h2 className="font-display text-3xl font-medium tracking-tight md:text-4xl">From the blog</h2>
-            <Link href="/blog" className="text-sm font-medium underline-offset-4 hover:underline">All posts</Link>
+            <h2 className="font-display text-3xl font-bold md:text-[2.75rem]">From the blog</h2>
+            <Link href="/blog" className="inline-flex items-center gap-1 text-sm font-semibold text-primary underline-offset-4 hover:underline">
+              All posts <ArrowRight className="size-4" aria-hidden />
+            </Link>
           </div>
-          <ul className="divide-y border-y bg-background/50">
+          <ul className="grid gap-4 md:grid-cols-3">
             {POSTS.slice(0, 3).map((p) => (
               <li key={p.slug}>
-                <Link href={`/blog/${p.slug}`} className="group grid gap-1 py-5 md:grid-cols-[1fr_auto] md:items-baseline md:gap-8">
-                  <span className="font-display text-xl font-medium group-hover:underline group-hover:underline-offset-4">{p.title}</span>
+                <Link
+                  href={`/blog/${p.slug}`}
+                  className="group flex h-full flex-col justify-between gap-6 rounded-2xl border bg-background p-5 transition-colors hover:border-primary/40"
+                >
+                  <span className="font-display text-xl font-semibold leading-snug group-hover:text-primary">{p.title}</span>
                   <span className="text-sm text-muted-foreground">{p.minutes} min read</span>
                 </Link>
               </li>
@@ -145,14 +189,14 @@ export default function LandingPage() {
       </section>
 
       {/* FAQ */}
-      <section className="mx-auto grid w-full max-w-6xl gap-8 px-5 py-16 md:grid-cols-[1fr_1.4fr] md:py-24">
-        <h2 className="font-display text-3xl font-medium tracking-tight text-balance md:text-4xl">Questions</h2>
-        <div className="divide-y border-y">
+      <section className="mx-auto grid w-full max-w-6xl gap-8 px-5 py-16 md:grid-cols-[1fr_1.6fr] md:py-24">
+        <h2 className="font-display text-3xl font-bold text-balance md:text-[2.75rem]">Questions</h2>
+        <div className="divide-y overflow-hidden rounded-2xl border bg-card">
           {FAQ.map((f) => (
-            <details key={f.q} className="group py-4">
-              <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-medium [&::-webkit-details-marker]:hidden">
+            <details key={f.q} className="group px-5 py-4 open:bg-accent/40">
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-semibold [&::-webkit-details-marker]:hidden">
                 {f.q}
-                <span className="text-xl leading-none text-muted-foreground transition-transform group-open:rotate-45" aria-hidden>+</span>
+                <span className="grid size-6 shrink-0 place-items-center rounded-full bg-muted text-lg leading-none text-primary transition-transform group-open:rotate-45" aria-hidden>+</span>
               </summary>
               <p className="mt-3 max-w-[60ch] text-muted-foreground">{f.a}</p>
             </details>
@@ -161,12 +205,13 @@ export default function LandingPage() {
       </section>
 
       {/* Closing */}
-      <section className="bg-primary text-primary-foreground">
-        <div className="mx-auto flex w-full max-w-6xl flex-col items-start gap-6 px-5 py-16 md:flex-row md:items-center md:justify-between md:py-20">
-          <h2 className="max-w-xl font-display text-3xl font-medium tracking-tight text-balance md:text-4xl">
+      <section className="px-5 pb-16 md:pb-24">
+        <div className="relative mx-auto flex w-full max-w-6xl flex-col items-start gap-6 overflow-hidden rounded-[2rem] bg-panel px-6 py-12 text-panel-foreground md:flex-row md:items-center md:justify-between md:px-12 md:py-16">
+          <div className="dot-grid pointer-events-none absolute inset-0 opacity-40" aria-hidden />
+          <h2 className="relative max-w-xl font-display text-3xl font-bold text-balance text-panel-foreground md:text-[2.75rem] md:leading-[1.05]">
             Your fifteen testers are in someone else&apos;s app right now.
           </h2>
-          <GoogleSignInButton variant="secondary" className="w-full md:w-fit" />
+          <GoogleSignInButton variant="panel" className="relative w-full md:w-fit" />
         </div>
       </section>
     </>

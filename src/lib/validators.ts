@@ -9,18 +9,6 @@ const androidVersion = z
   .min(MIN_ANDROID_VERSION, "Choose an Android version")
   .max(MAX_ANDROID_VERSION, "Choose an Android version");
 
-export const onboardingSchema = z.object({
-  username: z
-    .string()
-    .trim()
-    .toLowerCase()
-    .min(3, "At least 3 characters")
-    .max(20, "At most 20 characters")
-    .regex(/^[a-z0-9_]+$/, "Use letters, numbers and underscores only"),
-  lowestAndroidVersion: androidVersion,
-});
-export type OnboardingInput = z.input<typeof onboardingSchema>;
-
 const PACKAGE_NAME = /^[a-zA-Z][a-zA-Z0-9_]*(\.[a-zA-Z][a-zA-Z0-9_]*)+$/;
 
 const optionalUrl = z.preprocess(

@@ -13,9 +13,10 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { ThemeSubmenu } from "@/components/theme-menu";
 import { authClient } from "@/lib/auth-client";
 
-export function UserMenu({ username, image }: { username: string; image?: string | null }) {
+export function UserMenu({ name, image }: { name: string; image?: string | null }) {
   const router = useRouter();
 
   return (
@@ -26,17 +27,19 @@ export function UserMenu({ username, image }: { username: string; image?: string
       >
         <Avatar>
           {image && <AvatarImage src={image} alt="" referrerPolicy="no-referrer" />}
-          <AvatarFallback>{username.slice(0, 2).toUpperCase()}</AvatarFallback>
+          <AvatarFallback className="bg-accent font-semibold text-accent-foreground">{name.trim().slice(0, 1).toUpperCase()}</AvatarFallback>
         </Avatar>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="min-w-44">
+      <DropdownMenuContent align="end" className="min-w-52">
         <DropdownMenuGroup>
-          <DropdownMenuLabel>@{username}</DropdownMenuLabel>
+          <DropdownMenuLabel>{name}</DropdownMenuLabel>
         </DropdownMenuGroup>
         <DropdownMenuSeparator />
         <DropdownMenuItem render={<Link href="/profile" />}>
           <User /> Profile
         </DropdownMenuItem>
+        <ThemeSubmenu />
+        <DropdownMenuSeparator />
         <DropdownMenuItem
           onClick={async () => {
             await authClient.signOut();

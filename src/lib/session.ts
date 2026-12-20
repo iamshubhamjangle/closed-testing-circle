@@ -8,10 +8,9 @@ export const getSession = cache(async () =>
   auth.api.getSession({ headers: await headers() }),
 );
 
-/** For pages: signed in and onboarded, otherwise redirect. */
-export async function requireOnboardedUser() {
+/** For pages: must be signed in, otherwise back to the landing page. */
+export async function requireUser() {
   const session = await getSession();
   if (!session) redirect("/");
-  if (!session.user.username || !session.user.lowestAndroidVersion) redirect("/onboarding");
-  return session.user as typeof session.user & { username: string; lowestAndroidVersion: number };
+  return session.user;
 }

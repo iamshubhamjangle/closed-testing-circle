@@ -1,8 +1,11 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { Plus, Smartphone } from "lucide-react";
+import { ExternalLink, Plus, Smartphone } from "lucide-react";
 import { useState } from "react";
+import { AppMonogram } from "@/components/app-monogram";
+import { AppStatusBadge, MatchProgress } from "@/components/app-status-badge";
+import { CopyButton } from "@/components/copy-button";
 import { PageHeader } from "@/components/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -15,22 +18,15 @@ export type AppDTO = Omit<App, "createdAt" | "updatedAt"> & { createdAt: string;
 
 
 
-const STATUS_LABEL: Record<App["status"], string> = {
-  draft: "Draft",
-  ready: "Ready for matchmaking",
-  in_matchmaking: "In matchmaking",
-  testing: "Testing",
-  completed: "Completed",
-};
-
 export function MyApps() {
   const [adding, setAdding] = useState(false);
-  const { data, isPending, isError, refetch } = useQuery({
+  const { data: result, isPending, isError, refetch } = useQuery({
+    refetchInterval: 15_000,
     queryKey: APPS_KEY,
-    queryFn: async (): Promise<AppDTO[]> => {
+    queryFn: async (): Promise<{ apps: AppDTO[]; found: number }> => {
       const res = await fetch("/api/apps");
       if (!res.ok) throw new Error("Failed to load apps");
-      return (await res.json()).apps;
+      return res.json();
     },
   });
 
@@ -59,52 +55,76 @@ export function MyApps() {
       />
 
       {isPending ? (
-        <div className="space-y-3" aria-busy>
+        <div className="grid gap-3 md:grid-cols-2" aria-busy>
           {[0, 1].map((i) => (
-            <div key={i} className="h-24 animate-pulse rounded-xl bg-muted" />
+            <div key={i} className="h-40 animate-pulse rounded-2xl bg-muted" />
           ))}
         </div>
       ) : isError ? (
-        <div className="rounded-xl border p-6 text-center text-sm">
+        <div className="rounded-2xl border bg-card p-6 text-center text-sm">
           <p className="text-muted-foreground">Couldn&apos;t load your apps.</p>
           <Button variant="outline" className="mt-3" onClick={() => refetch()}>
             Try again
           </Button>
         </div>
-      ) : data.length === 0 ? (
-        <div className="rounded-xl border border-dashed p-10 text-center">
-          <Smartphone className="mx-auto mb-3 size-6 text-muted-foreground" aria-hidden />
-          <p className="font-medium">No apps yet</p>
+      ) : result.apps.length === 0 ? (
+        <div className="rounded-2xl border-2 border-dashed bg-card/60 p-8 text-center sm:p-12">
+          <span className="mx-auto mb-4 grid size-14 place-items-center rounded-2xl bg-signal text-signal-foreground">
+            <Smartphone className="size-7" aria-hidden />
+          </span>
+          <p className="font-display text-xl font-semibold">No apps yet</p>
           <p className="mx-auto mt-1 max-w-sm text-sm text-muted-foreground">
             Add your first app to get ready for a testing cohort.
           </p>
-          <Button className="mt-4" onClick={() => setAdding(true)}>
-            Add your first app
+          <Button className="mt-5" onClick={() => setAdding(true)}>
+            <Plus data-icon="inline-start" /> Add your first app
           </Button>
         </div>
       ) : (
         <ul className="grid gap-3 md:grid-cols-2">
-          {data.map((a) => (
+          {result.apps.map((a) => (
             <li key={a.id}>
-              <Card className="h-full">
-                <CardContent className="space-y-2">
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="min-w-0">
-                      <h2 className="truncate font-medium">{a.name}</h2>
-                      <p className="truncate font-mono text-xs text-muted-foreground">{a.packageName}</p>
+              <Card className="h-full gap-0 rounded-2xl py-0">
+                <CardContent className="space-y-3 p-4">
+                  <div className="flex items-start gap-3">
+                    <AppMonogram name={a.name} seed={a.packageName} />
+                    <div className="min-w-0 flex-1">
+                      <h2 className="truncate font-display text-lg font-semibold leading-tight">{a.name}</h2>
+                      <p className="flex min-w-0 items-center gap-1 font-mono text-xs text-muted-foreground">
+                        <span className="truncate">{a.packageName}</span>
+                        <CopyButton value={a.packageName} label="Copy package name" />
+                      </p>
                     </div>
-                    <Badge variant={a.status === "ready" ? "default" : "secondary"} className="shrink-0">
-                      {STATUS_LABEL[a.status]}
-                    </Badge>
                   </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <AppStatusBadge status={a.status} found={result.found} />
+                    <Badge variant="outline" className="text-muted-foreground">Android {a.minAndroidVersion}+</Badge>
+                  </div>
+                  {a.status === "in_matchmaking" && <MatchProgress found={result.found} />}
                   <p className="line-clamp-2 text-sm text-muted-foreground">{a.description}</p>
-                  <p className="text-xs text-muted-foreground">Android {a.minAndroidVersion}+</p>
                 </CardContent>
+                <div className="mt-auto flex flex-wrap items-center gap-x-1 gap-y-1 border-t bg-muted/40 px-3 py-2 text-xs">
+                  <LinkChip label="Opt-in link" href={a.optInUrl} />
+                  {a.installUrl && <LinkChip label="Play listing" href={a.installUrl} />}
+                  {a.googleGroupUrl && <LinkChip label="Google Group" href={a.googleGroupUrl} />}
+                </div>
               </Card>
             </li>
           ))}
         </ul>
       )}
     </>
+  );
+}
+
+/** A Play link with one-click copy (to share with testers) and open. */
+function LinkChip({ label, href }: { label: string; href: string }) {
+  return (
+    <span className="inline-flex items-center rounded-lg pl-2 font-medium text-foreground/80">
+      <a href={href} target="_blank" rel="noreferrer noopener" className="inline-flex items-center gap-1 hover:text-primary">
+        {label} <ExternalLink className="size-3" aria-hidden />
+      </a>
+      <CopyButton value={href} label={`Copy ${label.toLowerCase()}`} />
+    </span>
   );
 }

@@ -20,11 +20,11 @@ export const LEGAL: Record<LegalDoc["slug"], LegalDoc> = {
       { type: "h2", text: "What we collect" },
       { type: "ul", items: [
         "From Google sign-in: your name, email address and profile picture.",
-        "From you: a public username, the lowest Android version on your devices, and details of the apps you register (name, description, package name, testing links and instructions).",
+        "From you: details of the apps you register (name, description, package name, testing links and instructions).",
         "Technical data needed to keep you signed in and secure, such as a session cookie, IP address and browser type.",
       ] },
       { type: "h2", text: "What is public" },
-      { type: "p", text: "Your username and, in later features, your points and ranking may be visible to other members. Your email address is never shown publicly. We will only share it with an app developer if you give consent for closed-testing access." },
+      { type: "p", text: "Your Google display name and, in later features, your points and ranking may be visible to other members. Your email address is never shown publicly. We will only share it with an app developer if you give consent for closed-testing access." },
       { type: "h2", text: "How we use it" },
       { type: "ul", items: [
         "To run your account, match you with testing cohorts and show your progress.",

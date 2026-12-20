@@ -1,4 +1,4 @@
-import { boolean, integer, pgTable, text, timestamp } from "drizzle-orm/pg-core";
+import { boolean, pgTable, text, timestamp } from "drizzle-orm/pg-core";
 
 // better-auth core tables (shape must match what better-auth expects),
 // plus our profile fields on `user`.
@@ -11,11 +11,6 @@ export const user = pgTable("user", {
   createdAt: timestamp("created_at").notNull().defaultNow(),
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
 
-  // Profile, set during onboarding. Null until the user finishes onboarding.
-  // Public handle, stored lowercase, unique.
-  username: text("username").unique(),
-  // Lowest Android major version among the user's test devices (e.g. 10).
-  lowestAndroidVersion: integer("lowest_android_version"),
 }).enableRLS();
 
 export const session = pgTable("session", {

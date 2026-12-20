@@ -12,7 +12,7 @@ Community web app that organises Android developers into cohorts of 16 for a 15-
 
 ## Current slice
 
-- Google sign-in, then onboarding (public username + lowest device Android version)
+- Google sign-in (your Google name is your display name; no separate onboarding)
 - Shell with tabs Home / My Apps / Testing / Replacements / Leaderboard and Profile in the avatar menu (desktop top tabs, mobile bottom bar)
 - My Apps: register and list apps, with shared zod validation (client and server)
 - Testing, Replacements and Leaderboard are placeholders. Matchmaking, cohorts, check-ins, feedback and points are not built yet.

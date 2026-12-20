@@ -3,7 +3,8 @@ import { user } from "./auth";
 
 export const APP_STATUSES = [
   "draft", // missing required info; cannot enter matchmaking
-  "ready", // all required info present; can join matchmaking
+  "ready", // all required info present
+  "queued", // waiting behind the owner's other app that is matching or testing
   "in_matchmaking",
   "testing",
   "completed",
