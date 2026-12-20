@@ -24,12 +24,13 @@ import { PageHeader } from "@/components/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { MIN_FEEDBACK_CHARS, MISSED_DAYS_LIMIT } from "@/lib/cohort-phase";
+import { MIN_FEEDBACK_CHARS } from "@/lib/cohort-phase";
 import type { CohortAppDTO, CohortView, ReportAppDTO } from "@/lib/cohorts";
 import { fetchJSON, postJSON, type ApiError } from "@/lib/fetch-json";
 import { playStoreUrl } from "@/lib/play-links";
 import { APPS_KEY, COHORT_KEY } from "@/lib/query-keys";
 import { cn } from "@/lib/utils";
+import { ContributionGrid } from "./contribution-grid";
 import { ThreadsDialog } from "./threads-dialog";
 
 type Data = { cohort: CohortView | null; reports?: ReportAppDTO[]; matching?: boolean };
@@ -102,7 +103,14 @@ export function TestingView() {
       />
       <div className="space-y-6">
         <PhaseStepper view={v} />
-        <PhaseBanner view={v} onElapsed={refresh} />
+        {v.cohort.phase === "prep" ? (
+          <PhaseBanner view={v} onElapsed={refresh} />
+        ) : (
+          <div className="grid items-stretch gap-4 lg:grid-cols-[minmax(0,1fr)_22rem]">
+            <PhaseBanner view={v} onElapsed={refresh} />
+            <ContributionGrid cohort={v.cohort} history={v.history} me={v.me} />
+          </div>
+        )}
 
         {v.me.status !== "active" && !finished && (
           <p className="flex items-start gap-2 rounded-xl border border-warning/40 bg-warning-soft p-3 text-sm text-warning-foreground" role="status">
@@ -121,8 +129,6 @@ export function TestingView() {
               : `You're a replacement tester with your own opt-in period, counted from Day ${v.me.firstDay}. You test every app; you don't have an app of your own here.`}
           </p>
         )}
-
-        {v.cohort.phase !== "prep" && <DayStrip view={v} />}
 
         <section aria-labelledby="cohort-apps" className="space-y-3">
           <div className="flex items-baseline justify-between gap-3">
@@ -331,87 +337,64 @@ function PhaseStepper({ view: v }: { view: CohortView }) {
   const { phase, day, totalDays } = v.cohort;
   const current = phase === "prep" ? 1 : phase === "testing" ? 2 : 4;
   const steps = [
-    { label: "Matching", sub: "16 of 16 found" },
-    { label: "Prep", sub: "Install apps · 24h" },
-    { label: "Testing", sub: phase === "testing" ? `Day ${day}/${totalDays}` : `${totalDays} days` },
-    { label: "Cohort completed", sub: phase === "completed" ? "Done" : `After Day ${totalDays}` },
+    { label: "Matching", short: "Matching", sub: "16 of 16 found" },
+    { label: "Prep", short: "Prep", sub: "Install apps, 24h" },
+    { label: "Testing", short: "Testing", sub: phase === "testing" ? `Day ${day}/${totalDays}` : `${totalDays} days` },
+    { label: "Cohort completed", short: "Completed", sub: phase === "completed" ? "Done" : `After Day ${totalDays}` },
   ];
+  // One row at every width: dots joined by a line, labels underneath. On phones only the
+  // current step shows its detail, so four steps fit in 360px.
   return (
     <nav aria-label="Cohort phases">
-      <ol className="flex flex-wrap items-center gap-x-2 gap-y-2 text-sm">
+      <ol className="grid grid-cols-4 gap-1">
         {steps.map((s, i) => {
           const done = i < current || phase === "completed";
           const active = i === current && phase !== "completed";
+          const last = i === steps.length - 1;
           return (
-            <li key={s.label} className="flex items-center gap-2">
-              {i > 0 && <span className={cn("h-px w-5 sm:w-8", done || active ? "bg-primary" : "bg-border")} aria-hidden />}
+            <li key={s.label} className="relative min-w-0" aria-current={active ? "step" : undefined}>
+              {!last && (
+                <span
+                  aria-hidden
+                  className={cn(
+                    "absolute top-3.5 right-1 left-9 h-0.5 rounded-full",
+                    i < current ? "bg-success" : "bg-border",
+                  )}
+                />
+              )}
               <span
-                aria-current={active ? "step" : undefined}
                 className={cn(
-                  "inline-flex items-center gap-2 rounded-full border px-3 py-1.5",
-                  active && "border-primary bg-primary text-primary-foreground",
-                  done && "border-transparent bg-success-soft text-success-foreground",
-                  !done && !active && "text-muted-foreground",
+                  "relative grid size-7 place-items-center rounded-full border text-xs font-bold tabular",
+                  done && "border-success/40 bg-success-soft text-success-foreground",
+                  active && "border-primary bg-primary text-primary-foreground ring-4 ring-primary/20",
+                  !done && !active && "bg-card text-muted-foreground",
                 )}
               >
-                {done ? (
-                  <Check className="size-3.5" aria-hidden />
-                ) : (
-                  <span className="grid size-4 place-items-center rounded-full bg-current/15 text-[0.6rem] font-bold tabular" aria-hidden>
-                    {i + 1}
-                  </span>
-                )}
-                <span className="font-semibold">{s.label}</span>
-                <span className={cn("text-xs tabular", active ? "text-primary-foreground/80" : "opacity-75")}>{s.sub}</span>
+                {done ? <Check className="size-3.5" strokeWidth={3} aria-hidden /> : i + 1}
               </span>
+              <p
+                className={cn(
+                  "mt-2 truncate text-xs font-semibold sm:text-sm",
+                  active ? "text-foreground" : done ? "text-success-foreground" : "text-muted-foreground",
+                )}
+              >
+                <span className="sm:hidden">{s.short}</span>
+                <span className="hidden sm:inline">{s.label}</span>
+                {done && <span className="sr-only"> (done)</span>}
+              </p>
+              <p
+                className={cn(
+                  "truncate text-[0.7rem] tabular sm:text-xs",
+                  active ? "font-medium text-primary" : "hidden text-muted-foreground sm:block",
+                )}
+              >
+                {s.sub}
+              </p>
             </li>
           );
         })}
       </ol>
     </nav>
-  );
-}
-
-function DayStrip({ view: v }: { view: CohortView }) {
-  const { day, totalDays, phase } = v.cohort;
-  return (
-    <section aria-labelledby="days" className="space-y-2">
-      <div className="flex items-baseline justify-between">
-        <h2 id="days" className="text-sm font-semibold">Your check-ins</h2>
-        {v.me.missedDays > 0 && (
-          <p className="text-xs text-muted-foreground">
-            {v.me.missedDays} missed · {MISSED_DAYS_LIMIT} missed days marks you inactive
-          </p>
-        )}
-      </div>
-      <ol className="grid grid-cols-5 gap-1.5 sm:grid-cols-15">
-        {Array.from({ length: totalDays }, (_, i) => {
-          const d = i + 1;
-          const h = v.history.find((x) => x.day === d);
-          const today = phase === "testing" && d === day;
-          const full = !!h && h.done >= h.target;
-          const missed = !!h && !today && !full;
-          return (
-            <li
-              key={d}
-              title={h ? `Day ${d}: ${h.done}/${h.target} tested` : `Day ${d}`}
-              className={cn(
-                "flex h-11 flex-col items-center justify-center rounded-lg border text-xs tabular",
-                full && "border-transparent bg-success-soft text-success-foreground",
-                missed && "border-transparent bg-warning-soft text-warning-foreground",
-                today && !full && "border-primary bg-card font-semibold text-foreground ring-2 ring-primary/30",
-                !h && "bg-muted/40 text-muted-foreground",
-              )}
-            >
-              <span className="font-semibold">{d}</span>
-              <span className="text-[0.65rem] leading-none">
-                {full ? <Check className="size-3" aria-label="done" /> : h ? `${h.done}/${h.target}` : ""}
-              </span>
-            </li>
-          );
-        })}
-      </ol>
-    </section>
   );
 }
 
