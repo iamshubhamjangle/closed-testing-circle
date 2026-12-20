@@ -25,6 +25,8 @@ type FormState = {
   minAndroidVersion: number | undefined;
 };
 
+const DEFAULT_INSTRUCTIONS = "Test the app for at least 30 seconds. Login not required.";
+
 const EMPTY: FormState = {
   name: "",
   description: "",
@@ -32,7 +34,7 @@ const EMPTY: FormState = {
   optInUrl: "",
   installUrl: "",
   googleGroupUrl: "",
-  testingInstructions: "",
+  testingInstructions: DEFAULT_INSTRUCTIONS,
   minAndroidVersion: undefined,
 };
 

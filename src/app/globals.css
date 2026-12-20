@@ -472,3 +472,27 @@ input, textarea, select { caret-color: var(--primary); }
   .ring-spoke, .ring-node { animation: none; stroke-dashoffset: 0; opacity: 1; }
   .ring-pulse { animation: none; opacity: 0; }
 }
+
+/* Printing (testing reports saved as PDF): ink-friendly light palette whatever the theme. */
+@media print {
+  @page { margin: 14mm; }
+  :root,
+  [data-theme] {
+    color-scheme: light;
+    --background: #ffffff;
+    --foreground: #16161d;
+    --card: #ffffff;
+    --muted: #f1f1f4;
+    --muted-foreground: #55556a;
+    --border: #d9d9e1;
+    --primary: #3f3a9e;
+    --primary-foreground: #ffffff;
+    --signal: #f1f1f4;
+    --signal-foreground: #16161d;
+    --warning-soft: #fbefd9;
+    --warning-foreground: #7a4300;
+    --success-soft: #dbf1e7;
+    --success-foreground: #05593f;
+  }
+  body { background: #ffffff; }
+}

@@ -31,6 +31,13 @@ Community web app that organises Android developers into cohorts of 16 for a 15-
 
 `dev`, `build`, `lint`, `typecheck`, `db:generate` (after schema changes), `db:migrate`, `db:push`, `db:studio`.
 
+### Testing cohorts locally
+
+- `npm run db:seed` adds 15 dummy users (`@example.test`), each with an app in matchmaking. With your own app in matchmaking that makes 16 owners, so a cohort forms.
+- `npm run db:seed -- --cohort=prep` or `--cohort=day5` (`day1`..`day15`) moves the dummies' cohort to prep or that testing day, with dummy installs, check-ins and threads.
+- `DEV_CLOCK_OFFSET_HOURS=30` in `.env.local` moves the cohort clock forward (ignored in production). Restart `npm run dev` after changing it.
+- `npm run db:seed:clean` removes the dummies and their cohorts; your own app goes back to matchmaking.
+
 ## Notes
 
 - All tables have Row Level Security enabled with no policies, so Supabase's public REST API can't read them. The app connects directly with the Postgres role, which bypasses RLS. Don't add the Supabase anon key to this app without writing policies.

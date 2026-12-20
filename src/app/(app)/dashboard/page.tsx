@@ -1,13 +1,16 @@
-import { count, desc, eq } from "drizzle-orm";
+import { count, desc, eq, isNull } from "drizzle-orm";
 import { ArrowRight, Plus, Trophy } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { AppMonogram } from "@/components/app-monogram";
 import { AppStatusBadge, MatchProgress } from "@/components/app-status-badge";
+import { CohortOverview } from "@/components/cohort-overview";
 import { CopyButton } from "@/components/copy-button";
 import { buttonVariants } from "@/components/ui/button";
 import { db } from "@/db";
-import { app, user } from "@/db/schema";
+import { app, cohort, user } from "@/db/schema";
+import { OpenSpots } from "@/components/open-spots";
+import { getCohortSummary, hasAppMatching } from "@/lib/cohorts";
 import { countPeersFound } from "@/lib/matchmaking";
 import { requireUser } from "@/lib/session";
 
@@ -16,17 +19,24 @@ export const metadata: Metadata = { title: "Dashboard" };
 export default async function DashboardPage() {
   const me = await requireUser();
 
-  const [myApps, [members], [testing], found] = await Promise.all([
+  // Runs lazy cohort maintenance (forming / finishing cohorts) before the counts below.
+  const summary = await getCohortSummary(me.id);
+  const inCohort = summary && summary.phase !== "completed";
+
+  const [myApps, [members], [testing], [cohorts], found, matching] = await Promise.all([
     db.select().from(app).where(eq(app.ownerId, me.id)).orderBy(desc(app.createdAt)).limit(4),
     db.select({ n: count() }).from(user),
     db.select({ n: count() }).from(app).where(eq(app.status, "testing")),
+    db.select({ n: count() }).from(cohort).where(isNull(cohort.completedAt)),
     countPeersFound(me.id),
+    hasAppMatching(me.id),
   ]);
+  // Free to help: not in a running cohort and no app queued or matching.
+  const free = !inCohort && !matching;
 
-  // Cohorts arrive with matchmaking; until then there are none.
   const activity = [
     ["members", members.n],
-    ["active cohorts", 0],
+    ["active cohorts", cohorts.n],
     ["apps being tested", testing.n],
   ] as const;
 
@@ -48,38 +58,53 @@ export default async function DashboardPage() {
           </ul>
         </header>
 
-        <section
-          aria-labelledby="next"
-          className="relative overflow-hidden rounded-2xl bg-panel p-5 text-panel-foreground sm:p-7"
-        >
-          <div className="dot-grid pointer-events-none absolute inset-0 opacity-35" aria-hidden />
-          <div className="relative flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-            <div className="space-y-1.5">
-              <h2 id="next" className="font-display text-2xl font-bold text-panel-foreground">
-                {myApps.length === 0 ? "Register your first app" : "Your cohort is forming"}
-              </h2>
-              <p className="max-w-[52ch] text-sm text-panel-foreground/80 sm:text-[0.95rem]">
-                {myApps.length === 0
-                  ? "Add your app with its Google Play testing links. You can add several, but only one is in a cohort at a time."
-                  : "We're finding members for your cohort of 16. Progress for each app is shown below and in My Apps."}
-              </p>
-            </div>
-            <Link
-              href="/my-apps"
-              className={buttonVariants({ variant: "panel", size: "lg", className: "w-full sm:w-fit" })}
+        {inCohort ? (
+          <CohortOverview summary={summary} />
+        ) : (
+          free && (
+            <section
+              aria-labelledby="next"
+              className="relative overflow-hidden rounded-2xl bg-panel p-5 text-panel-foreground sm:p-7"
             >
-              {myApps.length === 0 ? (
-                <>
-                  <Plus aria-hidden /> Register an app
-                </>
-              ) : (
-                <>
-                  Open My Apps <ArrowRight aria-hidden />
-                </>
-              )}
-            </Link>
-          </div>
-        </section>
+              <div className="dot-grid pointer-events-none absolute inset-0 opacity-35" aria-hidden />
+              <div className="relative flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+                <div className="space-y-1.5">
+                  <h2 id="next" className="font-display text-2xl font-bold text-panel-foreground">
+                    {myApps.length === 0 ? "Register your first app" : "Ready for another cycle?"}
+                  </h2>
+                  <p className="max-w-[52ch] text-sm text-panel-foreground/80 sm:text-[0.95rem]">
+                    {myApps.length === 0
+                      ? "Add your app with its Google Play testing links. You can add several, but only one is in a cohort at a time."
+                      : "Add another app to match into a new cohort. Reports for finished cycles are in My Apps."}
+                  </p>
+                </div>
+                <Link
+                  href="/my-apps"
+                  className={buttonVariants({ variant: "panel", size: "lg", className: "w-full sm:w-fit" })}
+                >
+                  <Plus aria-hidden /> {myApps.length === 0 ? "Register an app" : "Add an app"}
+                </Link>
+              </div>
+            </section>
+          )
+        )}
+
+        {free && (
+          <section aria-labelledby="missing" className="space-y-3">
+            <div className="flex items-baseline justify-between gap-3">
+              <div className="space-y-0.5">
+                <h2 id="missing" className="font-display text-xl font-semibold">Apps missing testers</h2>
+                <p className="text-sm text-muted-foreground">
+                  These cohorts lost a tester. Step in as a replacement and help them finish.
+                </p>
+              </div>
+              <Link href="/replacements" className="inline-flex shrink-0 items-center gap-1 text-sm font-semibold text-primary underline-offset-4 hover:underline">
+                Replacements <ArrowRight className="size-3.5" aria-hidden />
+              </Link>
+            </div>
+            <OpenSpots variant="home" />
+          </section>
+        )}
 
         {myApps.length > 0 && (
           <section aria-labelledby="apps" className="space-y-3">

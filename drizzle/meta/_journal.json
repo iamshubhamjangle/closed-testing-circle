@@ -22,6 +22,20 @@
       "when": 1797754486628,
       "tag": "0002_motionless_matthew_murdock",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1797758276098,
+      "tag": "0003_cohorts",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797760526521,
+      "tag": "0004_feedback_threads",
+      "breakpoints": true
     }
   ]
 }

@@ -98,3 +98,23 @@ export function fieldErrors(error: z.ZodError): Record<string, string> {
   }
   return out;
 }
+
+// --- Cohorts ---
+
+export const installSchema = z.object({
+  appId: z.uuid(),
+  installed: z.boolean(),
+});
+
+export const checkInSchema = z.object({
+  appId: z.uuid(),
+  feedback: z.preprocess(
+    (v) => (typeof v === "string" && v.trim() === "" ? undefined : v),
+    z.string().trim().max(2000, "At most 2000 characters").optional(),
+  ),
+});
+
+export const threadPostSchema = z.object({
+  body: z.string().trim().min(1, "Write something first").max(2000, "At most 2000 characters"),
+  parentId: z.uuid().optional(),
+});

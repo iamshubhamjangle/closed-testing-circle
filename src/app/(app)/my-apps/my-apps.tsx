@@ -1,16 +1,19 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { ExternalLink, Plus, Smartphone } from "lucide-react";
+import { ExternalLink, FileText, Plus, Smartphone } from "lucide-react";
+import Link from "next/link";
 import { useState } from "react";
 import { AppMonogram } from "@/components/app-monogram";
 import { AppStatusBadge, MatchProgress } from "@/components/app-status-badge";
+import { CohortOverview } from "@/components/cohort-overview";
 import { CopyButton } from "@/components/copy-button";
 import { PageHeader } from "@/components/page-header";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import type { App } from "@/db/schema";
+import type { CohortSummary } from "@/lib/cohorts";
 import { APPS_KEY } from "@/lib/query-keys";
 import { AppForm } from "./app-form";
 
@@ -23,14 +26,17 @@ export function MyApps() {
   const { data: result, isPending, isError, refetch } = useQuery({
     refetchInterval: 15_000,
     queryKey: APPS_KEY,
-    queryFn: async (): Promise<{ apps: AppDTO[]; found: number }> => {
+    queryFn: async (): Promise<{ apps: AppDTO[]; found: number; cohort: CohortSummary | null; canAddApp: boolean }> => {
       const res = await fetch("/api/apps");
       if (!res.ok) throw new Error("Failed to load apps");
       return res.json();
     },
   });
 
-  if (adding) {
+  // New apps are blocked while the user is in a running cohort (as an owner or a replacement).
+  const locked = result?.canAddApp === false;
+
+  if (adding && !locked) {
     return (
       <>
         <PageHeader
@@ -48,11 +54,17 @@ export function MyApps() {
         title="My Apps"
         description="Register the apps you want tested. Only one can be in a cohort at a time."
         action={
-          <Button onClick={() => setAdding(true)}>
+          <Button onClick={() => setAdding(true)} disabled={isPending || locked}>
             <Plus data-icon="inline-start" /> Add app
           </Button>
         }
       />
+      {locked && (
+        <p className="-mt-3 mb-5 text-sm text-muted-foreground md:-mt-5" role="status">
+          You&apos;re in a running cohort, so you can&apos;t add apps until it finishes. This keeps a second app from
+          queueing or starting testing mid-cycle.
+        </p>
+      )}
 
       {isPending ? (
         <div className="grid gap-3 md:grid-cols-2" aria-busy>
@@ -76,11 +88,15 @@ export function MyApps() {
           <p className="mx-auto mt-1 max-w-sm text-sm text-muted-foreground">
             Add your first app to get ready for a testing cohort.
           </p>
-          <Button className="mt-5" onClick={() => setAdding(true)}>
+          <Button className="mt-5" onClick={() => setAdding(true)} disabled={locked}>
             <Plus data-icon="inline-start" /> Add your first app
           </Button>
         </div>
       ) : (
+        <>
+        {result.cohort && result.cohort.phase !== "completed" && (
+          <CohortOverview summary={result.cohort} className="mb-4" />
+        )}
         <ul className="grid gap-3 md:grid-cols-2">
           {result.apps.map((a) => (
             <li key={a.id}>
@@ -107,11 +123,20 @@ export function MyApps() {
                   <LinkChip label="Opt-in link" href={a.optInUrl} />
                   {a.installUrl && <LinkChip label="Play listing" href={a.installUrl} />}
                   {a.googleGroupUrl && <LinkChip label="Google Group" href={a.googleGroupUrl} />}
+                  {(a.status === "completed" || a.status === "testing") && (
+                    <Link
+                      href={`/reports/${a.id}`}
+                      className={buttonVariants({ variant: a.status === "completed" ? "outline" : "ghost", size: "sm", className: "ml-auto" })}
+                    >
+                      <FileText data-icon="inline-start" /> View report
+                    </Link>
+                  )}
                 </div>
               </Card>
             </li>
           ))}
         </ul>
+        </>
       )}
     </>
   );
