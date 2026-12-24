@@ -13,7 +13,7 @@ export function statusLabel(status: string, found: number) {
     case "dropped":
       return "Dropped";
     case "draft":
-      return "Draft";
+      return "Setting up";
     default:
       return "Ready for matchmaking";
   }

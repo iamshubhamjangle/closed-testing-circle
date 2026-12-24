@@ -3,13 +3,14 @@ import { ArrowRight, Plus, Trophy } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { AppMonogram } from "@/components/app-monogram";
-import { AppStatusBadge, MatchProgress } from "@/components/app-status-badge";
+import { AppStatusBadge, MatchProgress, SetupProgress } from "@/components/app-status-badge";
 import { CohortOverview } from "@/components/cohort-overview";
 import { CopyButton } from "@/components/copy-button";
 import { buttonVariants } from "@/components/ui/button";
 import { db } from "@/db";
 import { app, cohort, user } from "@/db/schema";
 import { OpenSpots } from "@/components/open-spots";
+import { getDraftSetups } from "@/lib/app-setup";
 import { getCohortSummary, hasAppMatching } from "@/lib/cohorts";
 import { countPeersFound } from "@/lib/matchmaking";
 import { requireUser } from "@/lib/session";
@@ -37,6 +38,8 @@ export default async function DashboardPage() {
       countPeersFound(me.id),
       hasAppMatching(me.id),
     ]);
+  const setups = await getDraftSetups(myApps);
+  const draft = myApps.find((a) => a.status === "draft");
   // Free to help: not in a running cohort and no app queued or matching.
   const free = !inCohort && !matching;
 
@@ -73,26 +76,37 @@ export default async function DashboardPage() {
                     id="next"
                     className="font-display text-2xl font-bold text-panel-foreground"
                   >
-                    {myApps.length === 0
-                      ? "Register your first app"
-                      : "Ready for another cycle?"}
+                    {draft
+                      ? `Finish setting up ${draft.name}`
+                      : myApps.length === 0
+                        ? "Add your first app"
+                        : "Ready for another cycle?"}
                   </h2>
                   <p className="max-w-[52ch] text-sm text-panel-foreground/80 sm:text-[0.95rem]">
-                    {myApps.length === 0
-                      ? "Add your app with its Google Play testing links. You can add several, but only one is in a cohort at a time."
+                    {draft
+                      ? "Get your closed test approved by Google, then join matchmaking. Your progress is saved."
+                      : myApps.length === 0
+                      ? "We'll walk you through Play Console, so your closed test is approved before your cohort starts."
                       : "Add another app to match into a new cohort. Reports for finished cycles are in My Apps."}
                   </p>
                 </div>
                 <Link
-                  href="/my-apps"
+                  href={draft ? `/my-apps/${draft.id}/setup` : "/my-apps"}
                   className={buttonVariants({
                     variant: "panel",
                     size: "lg",
                     className: "w-full sm:w-fit",
                   })}
                 >
-                  <Plus aria-hidden />{" "}
-                  {myApps.length === 0 ? "Register an app" : "Add an app"}
+                  {draft ? (
+                    <>
+                      Continue setup <ArrowRight aria-hidden />
+                    </>
+                  ) : (
+                    <>
+                      <Plus aria-hidden /> Add an app
+                    </>
+                  )}
                 </Link>
               </div>
             </section>
@@ -156,6 +170,13 @@ export default async function DashboardPage() {
                     <AppStatusBadge status={a.status} found={found} />
                     {a.status === "in_matchmaking" && (
                       <MatchProgress found={found} className="w-full sm:w-44" />
+                    )}
+                    {setups.has(a.id) && (
+                      <SetupProgress
+                        state={{ doneSteps: setups.get(a.id)!.doneSteps, googleGroupUrl: a.googleGroupUrl }}
+                        inReview={!!setups.get(a.id)!.reviewSentAt}
+                        className="w-full sm:w-60"
+                      />
                     )}
                   </div>
                 </li>

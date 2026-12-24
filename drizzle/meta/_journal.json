@@ -43,6 +43,13 @@
       "when": 1797768677365,
       "tag": "0005_app_dropped_status",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1798133863591,
+      "tag": "0006_app_setup",
+      "breakpoints": true
     }
   ]
 }

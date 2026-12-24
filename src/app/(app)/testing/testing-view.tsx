@@ -143,6 +143,11 @@ export function TestingView() {
                   : `${v.progress.today} of ${v.progress.todayTarget} tested`}
             </p>
           </div>
+          {installing && others.some((a) => a.googleGroupUrl) && (
+            <p className="text-xs text-muted-foreground">
+              Joining a developer&apos;s Google Group lets them see your Google account email. Use the same account to opt in.
+            </p>
+          )}
           <ul className="grid gap-3 md:grid-cols-2">
             {others.map((a) => (
               <li key={a.id}>
@@ -462,6 +467,8 @@ function CohortAppCard({
 
   const showForm = phase === "testing" && (feedbackOpen || (lastDay && !a.checkedInToday));
   const installHref = a.installUrl ?? playStoreUrl(a.packageName);
+  // Joining the developer's group comes first when there is one: Google only lets its members opt in.
+  const first = a.googleGroupUrl ? 2 : 1;
 
   return (
     <article
@@ -499,12 +506,12 @@ function CohortAppCard({
 
         {phase === "prep" && (
           <div className="flex flex-wrap gap-2">
-            {a.googleGroupUrl && <LinkButton href={a.googleGroupUrl} step={0} label="Join group" />}
-            <LinkButton href={a.optInUrl} step={1} label="Opt in" />
-            <LinkButton href={installHref} step={2} label="Install" icon={Download} />
+            {a.googleGroupUrl && <LinkButton href={a.googleGroupUrl} step={1} label="Join group" />}
+            <LinkButton href={a.optInUrl} step={first} label="Opt in" />
+            <LinkButton href={installHref} step={first + 1} label="Install" icon={Download} />
             <span className="inline-flex items-center gap-1.5 px-1 text-sm text-muted-foreground">
               <span className="grid size-4 place-items-center rounded-full bg-muted text-[0.6rem] font-bold tabular" aria-hidden>
-                3
+                {first + 2}
               </span>
               Mark installed below
             </span>
@@ -611,7 +618,7 @@ function LinkButton({
       className={buttonVariants({ variant: "outline", size: "sm" })}
     >
       <span className="grid size-4 place-items-center rounded-full bg-muted text-[0.6rem] font-bold tabular" aria-hidden>
-        {step > 0 ? step : "•"}
+        {step}
       </span>
       {label}
       <Icon className="size-3" aria-hidden />

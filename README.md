@@ -9,14 +9,15 @@ Open source under the [MIT License](LICENSE), free for users forever, and owned 
 ## Routes
 
 - Public: `/` landing, `/blog` and `/blog/[slug]` (content in `src/content/blog.ts`), `/privacy`, `/terms`, `/community-guidelines` (content in `src/content/legal.ts`), `sitemap.xml`, `robots.txt`
-- Signed in: `/dashboard` (logo links here), `/my-apps`, `/testing`, `/replacements`, `/profile`. Leaderboard is a Top users card on the dashboard (coming soon).
+- Signed in: `/dashboard` (logo links here), `/my-apps`, `/my-apps/[appId]/setup` (onboarding), `/testing`, `/replacements`, `/profile`. Leaderboard is a Top users card on the dashboard (coming soon).
 - Legal text is a draft: have a lawyer review it before launch. Design context is in `PRODUCT.md`.
 
 ## Current slice
 
 - Google sign-in (your Google name is your display name; no separate onboarding)
 - Shell with tabs Home / My Apps / Testing / Replacements / Leaderboard and Profile in the avatar menu (desktop top tabs, mobile bottom bar)
-- My Apps: register and list apps, with shared zod validation (client and server)
+- My Apps: add and list apps, with shared zod validation (client and server)
+- App onboarding: a new app is a `draft` until its developer has ticked every Play Console step (`src/lib/play-setup.ts`), including Google's approval of the closed testing release. Only then can it join matchmaking. The steps are self-reported; Google has no public way to check them.
 - Testing, Replacements and Leaderboard are placeholders. Matchmaking, cohorts, check-ins, feedback and points are not built yet.
 
 ## Setup

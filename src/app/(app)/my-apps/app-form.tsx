@@ -13,6 +13,7 @@ import { extractPackageName, isPackageName, playStoreUrl, playTestingUrl } from 
 import { cn } from "@/lib/utils";
 import { appSchema, fieldErrors } from "@/lib/validators";
 import { APPS_KEY } from "@/lib/query-keys";
+import type { AppDTO } from "./use-my-apps";
 
 type FormState = {
   name: string;
@@ -20,7 +21,6 @@ type FormState = {
   packageName: string;
   optInUrl: string;
   installUrl: string;
-  googleGroupUrl: string;
   testingInstructions: string;
   minAndroidVersion: number | undefined;
 };
@@ -33,10 +33,19 @@ const EMPTY: FormState = {
   packageName: "",
   optInUrl: "",
   installUrl: "",
-  googleGroupUrl: "",
   testingInstructions: DEFAULT_INSTRUCTIONS,
   minAndroidVersion: undefined,
 };
+
+const toForm = (a: AppDTO): FormState => ({
+  name: a.name,
+  description: a.description,
+  packageName: a.packageName,
+  optInUrl: a.optInUrl,
+  installUrl: a.installUrl ?? "",
+  testingInstructions: a.testingInstructions,
+  minAndroidVersion: a.minAndroidVersion,
+});
 
 const STARTER_INSTRUCTIONS = `1. Opt in with the testing link, install the app and open it.
 2. Try the main flow: (describe it, e.g. create an account and add your first item).
@@ -49,9 +58,18 @@ const DERIVED = {
 } as const;
 type DerivedKey = keyof typeof DERIVED;
 
-export function AppForm({ onDone, onCancel }: { onDone: () => void; onCancel: () => void }) {
+/** Step 1 of onboarding: adds an app, or edits `app` while it is still being set up. */
+export function AppForm({
+  app,
+  onDone,
+  onCancel,
+}: {
+  app?: AppDTO;
+  onDone: (appId: string) => void;
+  onCancel?: () => void;
+}) {
   const qc = useQueryClient();
-  const [form, setForm] = useState<FormState>(EMPTY);
+  const [form, setForm] = useState<FormState>(() => (app ? toForm(app) : EMPTY));
   const [errors, setErrors] = useState<Record<string, string>>({});
 
   const clearErrors = (...keys: string[]) =>
@@ -127,10 +145,10 @@ export function AppForm({ onDone, onCancel }: { onDone: () => void; onCancel: ()
     "aria-invalid": !!errors[key],
   });
 
-  const create = useMutation({
-    mutationFn: async (body: unknown) => {
-      const res = await fetch("/api/apps", {
-        method: "POST",
+  const save = useMutation({
+    mutationFn: async (body: unknown): Promise<{ app: { id: string } }> => {
+      const res = await fetch(app ? `/api/apps/${app.id}` : "/api/apps", {
+        method: app ? "PATCH" : "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(body),
       });
@@ -138,10 +156,10 @@ export function AppForm({ onDone, onCancel }: { onDone: () => void; onCancel: ()
       if (!res.ok) throw Object.assign(new Error(data.error ?? "Something went wrong"), { fields: data.fields });
       return data;
     },
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: APPS_KEY });
-      toast.success("App registered");
-      onDone();
+    onSuccess: async (data) => {
+      // Wait for the list: the next step reads the app from it.
+      await qc.invalidateQueries({ queryKey: APPS_KEY });
+      onDone(data.app.id);
     },
     onError: (err: Error & { fields?: Record<string, string> }) => {
       if (err.fields) setErrors(err.fields);
@@ -158,7 +176,7 @@ export function AppForm({ onDone, onCancel }: { onDone: () => void; onCancel: ()
       return;
     }
     setErrors({});
-    create.mutate(parsed.data);
+    save.mutate(parsed.data);
   }
 
   const pkgValid = isPackageName(form.packageName);
@@ -207,7 +225,7 @@ export function AppForm({ onDone, onCancel }: { onDone: () => void; onCancel: ()
   const install = linkField("installUrl");
 
   return (
-    <form onSubmit={submit} noValidate className="max-w-4xl rounded-2xl border bg-card p-4 sm:p-6">
+    <form onSubmit={submit} noValidate className="rounded-2xl border bg-card p-4 sm:p-6">
       <FieldGroup title="App" description="The basics testers see first.">
         <Field label="App name" htmlFor="name" error={errors.name}>
           <Input placeholder="e.g. Pocket Budget" {...text("name")} />
@@ -270,27 +288,6 @@ export function AppForm({ onDone, onCancel }: { onDone: () => void; onCancel: ()
         <Field label="Play Store URL" htmlFor="installUrl" optional hint={install.hint} action={install.action} error={errors.installUrl}>
           {install.input}
         </Field>
-        <Field
-          label="Google Group URL"
-          htmlFor="googleGroupUrl"
-          optional
-          className="sm:col-span-2"
-          hint="Only if you manage testers through a Google Group (groups.google.com)."
-          error={errors.googleGroupUrl}
-        >
-          <div className="relative">
-            <Input
-              type="url"
-              inputMode="url"
-              placeholder="https://groups.google.com/g/your-testers"
-              autoComplete="off"
-              spellCheck={false}
-              className="pr-9 font-mono text-[0.8rem] md:text-[0.8rem]"
-              {...text("googleGroupUrl")}
-            />
-            <OpenLink href={form.googleGroupUrl} />
-          </div>
-        </Field>
       </FieldGroup>
 
       <FieldGroup title="For testers" description="Tell testers what to try and what feedback helps.">
@@ -321,11 +318,13 @@ export function AppForm({ onDone, onCancel }: { onDone: () => void; onCancel: ()
           You&apos;re responsible for configuring your Google Play testing track and following Google Play policies.
         </p>
         <div className="flex gap-2">
-          <Button type="button" variant="ghost" onClick={onCancel} className="flex-1 sm:flex-none">
-            Cancel
-          </Button>
-          <Button type="submit" disabled={create.isPending} className="flex-1 sm:flex-none">
-            {create.isPending ? "Saving…" : "Register app"}
+          {onCancel && (
+            <Button type="button" variant="ghost" onClick={onCancel} className="flex-1 sm:flex-none">
+              Cancel
+            </Button>
+          )}
+          <Button type="submit" disabled={save.isPending} className="flex-1 sm:flex-none">
+            {save.isPending ? "Saving…" : "Save and continue"}
           </Button>
         </div>
       </div>

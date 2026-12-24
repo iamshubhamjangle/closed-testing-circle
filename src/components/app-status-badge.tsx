@@ -1,6 +1,7 @@
 import { Badge } from "@/components/ui/badge";
 import { statusLabel } from "@/lib/app-status";
 import { COHORT_PEERS_CLIENT } from "@/lib/constants";
+import { SETUP_STAGES, type SetupState, currentStage, isStepDone, setupTotals } from "@/lib/play-setup";
 import { cn } from "@/lib/utils";
 
 type Variant = "secondary" | "accent" | "warning" | "success" | "signal" | "outline";
@@ -29,6 +30,34 @@ export function AppStatusBadge({ status, found, className }: { status: string; f
       )}
       {statusLabel(status, found)}
     </Badge>
+  );
+}
+
+/** How far a draft app is through onboarding, and what it's waiting on. */
+export function SetupProgress({ state, inReview, className }: { state: SetupState; inReview: boolean; className?: string }) {
+  const { done, total } = setupTotals(state);
+  const stage = currentStage(state);
+  const i = SETUP_STAGES.findIndex((s) => s.id === stage);
+  return (
+    <div className={cn("space-y-1", className)}>
+      <div
+        className="h-1.5 overflow-hidden rounded-full bg-muted"
+        role="progressbar"
+        aria-valuemin={0}
+        aria-valuemax={total}
+        aria-valuenow={done}
+        aria-label="Setup steps done"
+      >
+        <div className="h-full rounded-full bg-primary transition-[width] duration-500" style={{ width: `${Math.round((done / total) * 100)}%` }} />
+      </div>
+      <p className="text-[0.7rem] text-muted-foreground tabular">
+        {done === total
+          ? "Setup done. Join matchmaking next."
+          : stage === "go-live" && inReview && !isStepDone(state, "approved")
+            ? "Waiting for Google's review"
+            : `Step ${i + 1} of ${SETUP_STAGES.length}: ${SETUP_STAGES[i].label}, ${done} of ${total} done`}
+      </p>
+    </div>
   );
 }
 

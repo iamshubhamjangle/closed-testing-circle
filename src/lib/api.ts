@@ -11,6 +11,18 @@ export function unauthorized() {
   return NextResponse.json({ error: "Not signed in" }, { status: 401 });
 }
 
+export function notFound() {
+  return NextResponse.json({ error: "Not found" }, { status: 404 });
+}
+
+/** One Play package is one listing here, whoever adds it first. */
+export function packageTaken() {
+  return NextResponse.json(
+    { error: "Invalid input", fields: { packageName: "This package is already registered" } },
+    { status: 409 },
+  );
+}
+
 export function invalid(error: z.ZodError) {
   return NextResponse.json({ error: "Invalid input", fields: fieldErrors(error) }, { status: 400 });
 }

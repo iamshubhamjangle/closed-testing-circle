@@ -1,5 +1,7 @@
 import { z } from "zod";
 import { MAX_ANDROID_VERSION, MIN_ANDROID_VERSION } from "./android";
+import { parseGoogleGroup } from "./play-links";
+import { SETUP_STEP_IDS } from "./play-setup";
 
 // Shared by the forms (client) and the API routes (server).
 
@@ -43,7 +45,6 @@ export const appSchema = z
       .min(1, "Required")
       .pipe(z.url({ protocol: /^https$/, error: "Enter a valid https:// URL" })),
     installUrl: optionalUrl,
-    googleGroupUrl: optionalUrl,
     testingInstructions: z
       .string()
       .trim()
@@ -76,15 +77,6 @@ export const appSchema = z
         message: `Expected https://play.google.com/store/apps/details?id=${pkg}`,
       });
     }
-
-    const group = v.googleGroupUrl ? parseUrl(v.googleGroupUrl) : null;
-    if (group && group.hostname !== "groups.google.com") {
-      ctx.addIssue({
-        code: "custom",
-        path: ["googleGroupUrl"],
-        message: "Expected a groups.google.com link",
-      });
-    }
   });
 export type AppInput = z.input<typeof appSchema>;
 export type AppData = z.output<typeof appSchema>;
@@ -98,6 +90,25 @@ export function fieldErrors(error: z.ZodError): Record<string, string> {
   }
   return out;
 }
+
+// --- App setup (onboarding) ---
+
+/** Tick or untick Play Console steps, and/or save the Google Group. */
+export const setupPatchSchema = z.object({
+  steps: z.array(z.enum(SETUP_STEP_IDS)).max(SETUP_STEP_IDS.length).default([]),
+  done: z.boolean().default(true),
+  googleGroupUrl: z
+    .string()
+    .max(300, "That link is too long")
+    .transform((v, ctx) => {
+      const group = parseGoogleGroup(v);
+      if (group) return group.url;
+      ctx.addIssue({ code: "custom", message: "Enter a link like https://groups.google.com/g/your-testers" });
+      return z.NEVER;
+    })
+    .optional(),
+});
+export type SetupPatch = z.input<typeof setupPatchSchema>;
 
 // --- Cohorts ---
 

@@ -1,50 +1,39 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
-import { ExternalLink, FileText, Plus, Smartphone } from "lucide-react";
+import { ArrowRight, ExternalLink, FileText, Plus, Smartphone } from "lucide-react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { AppMonogram } from "@/components/app-monogram";
-import { AppStatusBadge, MatchProgress } from "@/components/app-status-badge";
+import { AppStatusBadge, MatchProgress, SetupProgress } from "@/components/app-status-badge";
 import { CohortOverview } from "@/components/cohort-overview";
 import { CopyButton } from "@/components/copy-button";
 import { PageHeader } from "@/components/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import type { App } from "@/db/schema";
-import type { CohortSummary } from "@/lib/cohorts";
-import { APPS_KEY } from "@/lib/query-keys";
 import { AppForm } from "./app-form";
-
-export type AppDTO = Omit<App, "createdAt" | "updatedAt"> & { createdAt: string; updatedAt: string };
-
-
+import { SetupStepper } from "./setup-stepper";
+import { useMyApps } from "./use-my-apps";
 
 export function MyApps() {
   const [adding, setAdding] = useState(false);
-  const { data: result, isPending, isError, refetch } = useQuery({
-    refetchInterval: 15_000,
-    queryKey: APPS_KEY,
-    queryFn: async (): Promise<{ apps: AppDTO[]; found: number; cohort: CohortSummary | null; canAddApp: boolean }> => {
-      const res = await fetch("/api/apps");
-      if (!res.ok) throw new Error("Failed to load apps");
-      return res.json();
-    },
-  });
+  const router = useRouter();
+  const { data: result, isPending, isError, refetch } = useMyApps({ refetchInterval: 15_000 });
 
   // New apps are blocked while the user is in a running cohort (as an owner or a replacement).
   const locked = result?.canAddApp === false;
 
   if (adding && !locked) {
     return (
-      <>
+      <div className="max-w-4xl">
         <PageHeader
-          title="Register an app"
-          description="Everything here is shown to your cohort's testers."
+          title="Add an app"
+          description="Four steps from here to a cohort. Your progress is saved."
         />
-        <AppForm onDone={() => setAdding(false)} onCancel={() => setAdding(false)} />
-      </>
+        <SetupStepper viewing="details" isDone={() => false} detail={(id) => STAGE_HINTS[id]} />
+        <AppForm onDone={(id) => router.push(`/my-apps/${id}/setup`)} onCancel={() => setAdding(false)} />
+      </div>
     );
   }
 
@@ -52,7 +41,7 @@ export function MyApps() {
     <>
       <PageHeader
         title="My Apps"
-        description="Register the apps you want tested. Only one can be in a cohort at a time."
+        description="The apps you want tested. Only one can be in a cohort at a time."
         action={
           <Button onClick={() => setAdding(true)} disabled={isPending || locked}>
             <Plus data-icon="inline-start" /> Add app
@@ -86,7 +75,7 @@ export function MyApps() {
           </span>
           <p className="font-display text-xl font-semibold">No apps yet</p>
           <p className="mx-auto mt-1 max-w-sm text-sm text-muted-foreground">
-            Add your first app to get ready for a testing cohort.
+            Add your first app. We&apos;ll walk you through Play Console and get you ready for a cohort.
           </p>
           <Button className="mt-5" onClick={() => setAdding(true)} disabled={locked}>
             <Plus data-icon="inline-start" /> Add your first app
@@ -117,12 +106,21 @@ export function MyApps() {
                     <Badge variant="outline" className="text-muted-foreground">Android {a.minAndroidVersion}+</Badge>
                   </div>
                   {a.status === "in_matchmaking" && <MatchProgress found={result.found} />}
-                  <p className="line-clamp-2 text-sm text-muted-foreground">{a.description}</p>
+                  {a.setup ? (
+                    <SetupProgress state={{ ...a.setup, googleGroupUrl: a.googleGroupUrl }} inReview={!!a.setup.reviewSentAt} />
+                  ) : (
+                    <p className="line-clamp-2 text-sm text-muted-foreground">{a.description}</p>
+                  )}
                 </CardContent>
                 <div className="mt-auto flex flex-wrap items-center gap-x-1 gap-y-1 border-t bg-muted/40 px-3 py-2 text-xs">
-                  <LinkChip label="Opt-in link" href={a.optInUrl} />
-                  {a.installUrl && <LinkChip label="Play listing" href={a.installUrl} />}
-                  {a.googleGroupUrl && <LinkChip label="Google Group" href={a.googleGroupUrl} />}
+                  {a.setup && (
+                    <Link href={`/my-apps/${a.id}/setup`} className={buttonVariants({ size: "sm", className: "ml-auto" })}>
+                      Continue setup <ArrowRight data-icon="inline-end" />
+                    </Link>
+                  )}
+                  {!a.setup && <LinkChip label="Opt-in link" href={a.optInUrl} />}
+                  {!a.setup && a.installUrl && <LinkChip label="Play listing" href={a.installUrl} />}
+                  {!a.setup && a.googleGroupUrl && <LinkChip label="Google Group" href={a.googleGroupUrl} />}
                   {(a.status === "completed" || a.status === "testing" || a.status === "dropped") && (
                     <Link
                       href={`/reports/${a.id}`}
@@ -141,6 +139,14 @@ export function MyApps() {
     </>
   );
 }
+
+/** What each onboarding stage involves, shown before there is any progress to show. */
+const STAGE_HINTS = {
+  details: "2 minutes",
+  console: "12 tasks",
+  "closed-test": "5 tasks",
+  "go-live": "Up to 7 days",
+};
 
 /** A Play link with one-click copy (to share with testers) and open. */
 function LinkChip({ label, href }: { label: string; href: string }) {

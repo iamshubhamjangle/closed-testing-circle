@@ -2,8 +2,8 @@ import { index, integer, pgEnum, pgTable, text, timestamp, uuid } from "drizzle-
 import { user } from "./auth";
 
 export const APP_STATUSES = [
-  "draft", // missing required info; cannot enter matchmaking
-  "ready", // all required info present
+  "draft", // Play Console setup not finished (see appSetup); cannot enter matchmaking
+  "ready", // not used: a finished setup goes straight to matchmaking or the queue
   "queued", // waiting behind the owner's other app that is matching or testing
   "in_matchmaking",
   "testing",
@@ -34,5 +34,19 @@ export const app = pgTable(
   },
   (t) => [index("app_owner_idx").on(t.ownerId)],
 ).enableRLS();
+
+/**
+ * Onboarding progress of a draft app: the Play Console steps its developer has ticked (ids in
+ * lib/play-setup.ts). Created on the first tick and kept afterwards as a record.
+ */
+export const appSetup = pgTable("app_setup", {
+  appId: uuid("app_id")
+    .primaryKey()
+    .references(() => app.id, { onDelete: "cascade" }),
+  doneSteps: text("done_steps").array().notNull().default([]),
+  // When the developer ticked "sent to Google for review", to show how long it has been.
+  reviewSentAt: timestamp("review_sent_at"),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
+}).enableRLS();
 
 export type App = typeof app.$inferSelect;
