@@ -20,12 +20,12 @@ export const metadata: Metadata = { title: "Dashboard" };
 export default async function DashboardPage() {
   const me = await requireUser();
 
-  // Runs lazy cohort maintenance (forming / finishing cohorts) before the counts below.
-  const summary = await getCohortSummary(me.id);
-  const inCohort = summary && summary.phase !== "completed";
-
-  const [myApps, [members], [testing], [cohorts], found, matching] =
+  // All independent reads run at once: each is a round trip to the database, so awaiting them
+  // one after another is what made Home slow. The cohort summary also runs the lazy cohort
+  // maintenance (forming / finishing cohorts); at worst the counts lag it by one load.
+  const [summary, myApps, [members], [testing], [cohorts], found, matching] =
     await Promise.all([
+      getCohortSummary(me.id),
       db
         .select()
         .from(app)
@@ -38,6 +38,7 @@ export default async function DashboardPage() {
       countPeersFound(me.id),
       hasAppMatching(me.id),
     ]);
+  const inCohort = summary && summary.phase !== "completed";
   const setups = await getDraftSetups(myApps);
   const draft = myApps.find((a) => a.status === "draft");
   // Free to help: not in a running cohort and no app queued or matching.

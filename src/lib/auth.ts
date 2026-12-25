@@ -15,6 +15,8 @@ export const auth = betterAuth({
       clientSecret: process.env.GOOGLE_CLIENT_SECRET ?? "",
     },
   },
+  // Cache the session in a signed cookie so most requests skip the database lookup.
+  session: { cookieCache: { enabled: true, maxAge: 5 * 60 } },
   plugins: [nextCookies()], // keep last
 });
 

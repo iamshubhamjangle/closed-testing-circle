@@ -13,9 +13,9 @@ export async function GET(req: Request) {
   const session = await getApiSession(req);
   if (!session) return unauthorized();
 
-  // The cohort summary runs lazy maintenance first (forms/finishes cohorts), so read apps after it.
-  const cohort = await getCohortSummary(session.user.id);
-  const [apps, found] = await Promise.all([
+  // Independent reads run together; the cohort summary also runs the lazy maintenance.
+  const [cohort, apps, found] = await Promise.all([
+    getCohortSummary(session.user.id),
     db.select().from(app).where(eq(app.ownerId, session.user.id)).orderBy(desc(app.createdAt)),
     countPeersFound(session.user.id),
   ]);

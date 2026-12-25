@@ -177,7 +177,7 @@ export async function getCohortView(userId: string): Promise<CohortView | null> 
   const phase = cohortPhase(c.formedAt, now);
   const elapsedDays = phase.phase === "testing" ? phase.day - 1 : phase.phase === "completed" ? TEST_DAYS : 0;
 
-  const [members, myInstalls, myCheckIns, perTesterDay, threadStats, installsOnMine] = await Promise.all([
+  const [members, myInstalls, myCheckIns, perTesterDay, threadStats, installsOnMine, myFeedback] = await Promise.all([
     db
       .select({ member: cohortMember, app, ownerName: user.name })
       .from(cohortMember)
@@ -213,6 +213,15 @@ export async function getCohortView(userId: string): Promise<CohortView | null> 
     me.appId
       ? db.select({ n: count() }).from(cohortInstall).where(eq(cohortInstall.appId, me.appId))
       : Promise.resolve([{ n: 0 }]),
+    // Feedback on my own app. Fetched alongside the rest: my app id is already known from my membership.
+    me.appId
+      ? db
+          .select({ id: checkIn.id, day: checkIn.day, feedback: checkIn.feedback, createdAt: checkIn.createdAt, tester: user.name })
+          .from(checkIn)
+          .innerJoin(user, eq(user.id, checkIn.testerId))
+          .where(eq(checkIn.appId, me.appId))
+          .orderBy(desc(checkIn.day), desc(checkIn.createdAt))
+      : Promise.resolve([]),
   ]);
 
   const appsInCohort = members.filter((m) => m.app && m.app.status !== "dropped").length;
@@ -295,12 +304,7 @@ export async function getCohortView(userId: string): Promise<CohortView | null> 
   let myApp: CohortView["myApp"] = null;
   const mine = apps.find((a) => a.isMine);
   if (mine) {
-    const feedback = await db
-      .select({ id: checkIn.id, day: checkIn.day, feedback: checkIn.feedback, createdAt: checkIn.createdAt, tester: user.name })
-      .from(checkIn)
-      .innerJoin(user, eq(user.id, checkIn.testerId))
-      .where(eq(checkIn.appId, mine.id))
-      .orderBy(desc(checkIn.day), desc(checkIn.createdAt));
+    const feedback = myFeedback;
     myApp = {
       id: mine.id,
       name: mine.name,
