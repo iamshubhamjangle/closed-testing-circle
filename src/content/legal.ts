@@ -24,7 +24,7 @@ export const LEGAL: Record<LegalDoc["slug"], LegalDoc> = {
         "Technical data needed to keep you signed in and secure, such as a session cookie, IP address and browser type.",
       ] },
       { type: "h2", text: "What is public" },
-      { type: "p", text: "Your Google display name and, in later features, your points and ranking may be visible to other members. Your email address is never shown publicly. We will only share it with an app developer if you give consent for closed-testing access. If you join a developer's Google Group to test their app, Google shows your address to that group's owner." },
+      { type: "p", text: "Your Google display name and, in later features, your points and ranking may be visible to other members. Your email address is never shown publicly. We will only share it with an app developer if you give consent for closed-testing access. If you join a developer's Google Group to test their app, Google shows your address to that group's owner, and to its other members if the owner allows it." },
       { type: "h2", text: "How we use it" },
       { type: "ul", items: [
         "To run your account, match you with testing cohorts and show your progress.",

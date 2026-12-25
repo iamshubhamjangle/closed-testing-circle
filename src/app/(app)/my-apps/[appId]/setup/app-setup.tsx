@@ -244,12 +244,48 @@ function ClosedTestStage({ app, state, tick, go }: StageProps & { app: AppDTO })
   );
 }
 
+// Only what testers need to get in. With "Who can see group" on its default, people outside the
+// group get "Content unavailable" instead of a join button.
 const GROUP_SETTINGS = [
   ["Who can see group", "Anyone on the web"],
   ["Who can join group", "Anyone on the web can join"],
-  ["Who can view members", "Group owners"],
-  ["Who can post", "Group owners"],
 ] as const;
+
+/** The two settings to change, with a link straight to them once we know the group. */
+function GroupSettings({ url }: { url?: string }) {
+  return (
+    <div className="space-y-2 text-sm">
+      <p>
+        Change these two in{" "}
+        {url ? (
+          <a
+            href={`${url}/settings`}
+            target="_blank"
+            rel="noreferrer noopener"
+            className="inline-flex items-center gap-1 font-semibold text-primary underline-offset-4 hover:underline"
+          >
+            Group settings <ExternalLink className="size-3.5" aria-hidden />
+          </a>
+        ) : (
+          <span className="font-semibold">Group settings</span>
+        )}
+        , under General. Testers can&apos;t join without them.
+      </p>
+      <dl className="grid gap-x-6 gap-y-1.5 sm:grid-cols-2">
+        {GROUP_SETTINGS.map(([name, choice]) => (
+          <div key={name}>
+            <dt className="text-xs text-muted-foreground">{name}</dt>
+            <dd className="font-medium">{choice}</dd>
+          </div>
+        ))}
+      </dl>
+      <p className="text-xs text-muted-foreground">
+        Leave the rest as it is. To hide testers&apos; emails from each other, you can also set Who can view members to Group
+        owners.
+      </p>
+    </div>
+  );
+}
 
 /** The Google Group behind the "Select testers" step: how to create it, its link, and the address Play Console wants. */
 function GroupSetup({ app }: { app: AppDTO }) {
@@ -263,7 +299,7 @@ function GroupSetup({ app }: { app: AppDTO }) {
     e.preventDefault();
     const group = parseGoogleGroup(value);
     if (!group) {
-      setError("Enter a link like https://groups.google.com/g/your-testers, or the group's address");
+      setError("Enter a link like https://groups.google.com/g/your-testers");
       return;
     }
     setError("");
@@ -273,45 +309,43 @@ function GroupSetup({ app }: { app: AppDTO }) {
 
   if (saved && !editing) {
     return (
-      <div className="mr-2.5 mb-2 ml-10 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl bg-muted/60 px-3.5 py-2.5 text-sm">
-        <p className="min-w-0 flex-1 basis-56">
-          <span className="block text-xs text-muted-foreground">Paste this in Play Console</span>
-          <span className="flex items-center gap-1">
-            <span className="min-w-0 font-mono text-[0.8rem] break-all">{saved.email}</span>
-            <CopyButton value={saved.email} label="Copy group address" />
-          </span>
-        </p>
-        <Button variant="ghost" size="sm" onClick={() => setEditing(true)}>
-          Change group
-        </Button>
+      <div className="mr-2.5 mb-2 ml-10 space-y-4 rounded-xl bg-muted/60 p-3.5">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+          <p className="min-w-0 flex-1 basis-56">
+            <span className="block text-xs text-muted-foreground">Paste this in Play Console</span>
+            <span className="flex items-center gap-1">
+              <span className="min-w-0 font-mono text-[0.8rem] break-all">{saved.email}</span>
+              <CopyButton value={saved.email} label="Copy group address" />
+            </span>
+          </p>
+          <Button variant="ghost" size="sm" onClick={() => setEditing(true)}>
+            Change group
+          </Button>
+        </div>
+        <GroupSettings url={saved.url} />
       </div>
     );
   }
 
   return (
     <form onSubmit={submit} noValidate className="mr-2.5 mb-2 ml-10 space-y-4 rounded-xl bg-muted/60 p-3.5">
-      <div className="space-y-2 text-sm">
-        <p>
-          <a
-            href="https://groups.google.com/my-groups"
-            target="_blank"
-            rel="noreferrer noopener"
-            className="inline-flex items-center gap-1 font-semibold text-primary underline-offset-4 hover:underline"
-          >
-            Create a Google Group <ExternalLink className="size-3.5" aria-hidden />
-          </a>{" "}
-          with these settings, so testers can join without waiting for you and can&apos;t see each other&apos;s emails:
-        </p>
-        <dl className="grid gap-x-6 gap-y-1.5 sm:grid-cols-2">
-          {GROUP_SETTINGS.map(([name, choice]) => (
-            <div key={name}>
-              <dt className="text-xs text-muted-foreground">{name}</dt>
-              <dd className="font-medium">{choice}</dd>
-            </div>
-          ))}
-        </dl>
-      </div>
-      <Field label="Group link or address" htmlFor="googleGroupUrl" error={error}>
+      <p className="text-sm">
+        <a
+          href="https://groups.google.com/my-groups"
+          target="_blank"
+          rel="noreferrer noopener"
+          className="inline-flex items-center gap-1 font-semibold text-primary underline-offset-4 hover:underline"
+        >
+          Create a Google Group <ExternalLink className="size-3.5" aria-hidden />
+        </a>{" "}
+        for your testers, then paste its link here.
+      </p>
+      <Field
+        label="Group link"
+        htmlFor="googleGroupUrl"
+        hint="Open the group and copy the link from your browser's address bar. The settings page link works too."
+        error={error}
+      >
         <div className="flex gap-2">
           <Input
             id="googleGroupUrl"
@@ -333,6 +367,7 @@ function GroupSetup({ app }: { app: AppDTO }) {
           </Button>
         </div>
       </Field>
+      <GroupSettings url={parseGoogleGroup(value)?.url} />
     </form>
   );
 }

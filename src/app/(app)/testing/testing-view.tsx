@@ -145,7 +145,8 @@ export function TestingView() {
           </div>
           {installing && others.some((a) => a.googleGroupUrl) && (
             <p className="text-xs text-muted-foreground">
-              Joining a developer&apos;s Google Group lets them see your Google account email. Use the same account to opt in.
+              Joining a developer&apos;s Google Group shows them your Google account email, and other members may see it too. Use the
+              same account to opt in.
             </p>
           )}
           <ul className="grid gap-3 md:grid-cols-2">
