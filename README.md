@@ -17,7 +17,7 @@ Open source under the [MIT License](LICENSE), free for users forever, and owned 
 - Google sign-in (your Google name is your display name; no separate onboarding)
 - Shell with tabs Home / My Apps / Testing / Replacements / Leaderboard and Profile in the avatar menu (desktop top tabs, mobile bottom bar)
 - My Apps: add and list apps, with shared zod validation (client and server)
-- App onboarding: a new app is a `draft` until its developer has ticked every Play Console step (`src/lib/play-setup.ts`), including Google's approval of the closed testing release. Only then can it join matchmaking. The steps are self-reported; Google has no public way to check them.
+- App onboarding: a new app is a `draft` until its developer has ticked every Play Console step (`src/lib/play-setup.ts`), including Google's approval of the closed testing release. Only then can it join matchmaking. The steps are self-reported; Google has no public way to check them. An app that is matching or queued can be taken out again, which makes it a draft with its progress kept (the owner's oldest queued app then takes its place). Only drafts can be deleted.
 - Testing, Replacements and Leaderboard are placeholders. Matchmaking, cohorts, check-ins, feedback and points are not built yet.
 
 ## Setup

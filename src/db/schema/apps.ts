@@ -2,7 +2,7 @@ import { index, integer, pgEnum, pgTable, text, timestamp, uuid } from "drizzle-
 import { user } from "./auth";
 
 export const APP_STATUSES = [
-  "draft", // Play Console setup not finished (see appSetup); cannot enter matchmaking
+  "draft", // being set up (see appSetup), or taken back out of matching; can be edited and deleted
   "ready", // not used: a finished setup goes straight to matchmaking or the queue
   "queued", // waiting behind the owner's other app that is matching or testing
   "in_matchmaking",

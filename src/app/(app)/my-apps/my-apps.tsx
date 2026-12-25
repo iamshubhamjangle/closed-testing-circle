@@ -12,6 +12,8 @@ import { PageHeader } from "@/components/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { isSetupComplete } from "@/lib/play-setup";
+import { AppCardFooter } from "./app-card-footer";
 import { AppForm } from "./app-form";
 import { SetupStepper } from "./setup-stepper";
 import { useMyApps } from "./use-my-apps";
@@ -112,10 +114,11 @@ export function MyApps() {
                     <p className="line-clamp-2 text-sm text-muted-foreground">{a.description}</p>
                   )}
                 </CardContent>
-                <div className="mt-auto flex flex-wrap items-center gap-x-1 gap-y-1 border-t bg-muted/40 px-3 py-2 text-xs">
+                <AppCardFooter app={a}>
                   {a.setup && (
                     <Link href={`/my-apps/${a.id}/setup`} className={buttonVariants({ size: "sm", className: "ml-auto" })}>
-                      Continue setup <ArrowRight data-icon="inline-end" />
+                      {isSetupComplete({ ...a.setup, googleGroupUrl: a.googleGroupUrl }) ? "Review and join" : "Continue setup"}{" "}
+                      <ArrowRight data-icon="inline-end" />
                     </Link>
                   )}
                   {!a.setup && <LinkChip label="Opt-in link" href={a.optInUrl} />}
@@ -129,7 +132,7 @@ export function MyApps() {
                       <FileText data-icon="inline-start" /> View report
                     </Link>
                   )}
-                </div>
+                </AppCardFooter>
               </Card>
             </li>
           ))}

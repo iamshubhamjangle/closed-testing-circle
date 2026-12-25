@@ -13,6 +13,7 @@ import { OpenSpots } from "@/components/open-spots";
 import { getDraftSetups } from "@/lib/app-setup";
 import { getCohortSummary, hasAppMatching } from "@/lib/cohorts";
 import { countPeersFound } from "@/lib/matchmaking";
+import { isSetupComplete } from "@/lib/play-setup";
 import { requireUser } from "@/lib/session";
 
 export const metadata: Metadata = { title: "Dashboard" };
@@ -41,6 +42,8 @@ export default async function DashboardPage() {
   const inCohort = summary && summary.phase !== "completed";
   const setups = await getDraftSetups(myApps);
   const draft = myApps.find((a) => a.status === "draft");
+  const draftReady =
+    !!draft && isSetupComplete({ doneSteps: setups.get(draft.id)?.doneSteps ?? [], googleGroupUrl: draft.googleGroupUrl });
   // Free to help: not in a running cohort and no app queued or matching.
   const free = !inCohort && !matching;
 
@@ -78,13 +81,17 @@ export default async function DashboardPage() {
                     className="font-display text-2xl font-bold text-panel-foreground"
                   >
                     {draft
-                      ? `Finish setting up ${draft.name}`
+                      ? draftReady
+                        ? `${draft.name} is ready to match`
+                        : `Finish setting up ${draft.name}`
                       : myApps.length === 0
                         ? "Add your first app"
                         : "Ready for another cycle?"}
                   </h2>
                   <p className="max-w-[52ch] text-sm text-panel-foreground/80 sm:text-[0.95rem]">
-                    {draft
+                    {draftReady
+                      ? "Its setup is done. Join matchmaking when you want a cohort."
+                      : draft
                       ? "Get your closed test approved by Google, then join matchmaking. Your progress is saved."
                       : myApps.length === 0
                       ? "We'll walk you through Play Console, so your closed test is approved before your cohort starts."
@@ -101,7 +108,7 @@ export default async function DashboardPage() {
                 >
                   {draft ? (
                     <>
-                      Continue setup <ArrowRight aria-hidden />
+                      {draftReady ? "Review and join" : "Continue setup"} <ArrowRight aria-hidden />
                     </>
                   ) : (
                     <>

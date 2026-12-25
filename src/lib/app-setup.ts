@@ -1,5 +1,5 @@
 import "server-only";
-import { and, eq, inArray, isNull, ne } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull, ne } from "drizzle-orm";
 import { db } from "@/db";
 import { app, appSetup, cohort, cohortMember, type App } from "@/db/schema";
 import { formCohorts, lock, type Tx } from "./cohort-core";
@@ -88,6 +88,17 @@ export async function updateSetup(
   });
 }
 
+/** Whether the user is in a cohort that hasn't finished (as an owner or a replacement). */
+async function inRunningCohort(tx: Tx, userId: string) {
+  const [running] = await tx
+    .select({ id: cohortMember.id })
+    .from(cohortMember)
+    .innerJoin(cohort, eq(cohort.id, cohortMember.cohortId))
+    .where(and(eq(cohortMember.userId, userId), isNull(cohort.completedAt), ne(cohortMember.status, "dropped")))
+    .limit(1);
+  return !!running;
+}
+
 /**
  * Finish onboarding: the app enters matchmaking, or the queue when its owner already has an app
  * matching or is in a running cohort. Refused until every Play Console step is ticked, so a cohort
@@ -111,14 +122,7 @@ export async function finishSetup(userId: string, appId: string): Promise<SetupR
       .from(app)
       .where(and(eq(app.ownerId, userId), inArray(app.status, [...ACTIVE_STATUSES, "queued"])))
       .limit(1);
-    const [running] = await tx
-      .select({ id: cohortMember.id })
-      .from(cohortMember)
-      .innerJoin(cohort, eq(cohort.id, cohortMember.cohortId))
-      .where(and(eq(cohortMember.userId, userId), isNull(cohort.completedAt), ne(cohortMember.status, "dropped")))
-      .limit(1);
-
-    const status = active || running ? "queued" : "in_matchmaking";
+    const status = active || (await inRunningCohort(tx, userId)) ? "queued" : "in_matchmaking";
     await tx.update(app).set({ status, updatedAt: new Date() }).where(eq(app.id, appId));
     return { ok: true, value: status };
   });
@@ -132,4 +136,58 @@ export async function finishSetup(userId: string, appId: string): Promise<SetupR
     }
   }
   return result;
+}
+
+/**
+ * Take an app out of matchmaking or the queue, back to a draft. Its setup progress is kept, so it
+ * can rejoin at once. If it was the one matching, the owner's oldest queued app takes its place.
+ * Returns the name of that app, if there is one.
+ */
+export async function removeFromMatching(userId: string, appId: string): Promise<SetupResult<{ nowMatching: string | null }>> {
+  return db.transaction(async (tx) => {
+    // The cohort lock: either the app is out before a cohort forms, or the cohort has it and we refuse.
+    await lock(tx);
+    const own = await ownApp(tx, userId, appId);
+    if (!own) return NOT_FOUND;
+    if (own.status === "testing") {
+      return { ok: false, status: 409, error: "This app is already in a cohort. You can leave the cohort from Testing." };
+    }
+    if (own.status !== "in_matchmaking" && own.status !== "queued") {
+      return { ok: false, status: 409, error: "This app isn't in matching" };
+    }
+
+    const now = new Date();
+    await tx.update(app).set({ status: "draft", updatedAt: now }).where(eq(app.id, appId));
+
+    // Only the matching app holds a place. Removing a queued one frees nothing.
+    if (own.status === "queued" || (await inRunningCohort(tx, userId))) return { ok: true, value: { nowMatching: null } };
+    const [active] = await tx
+      .select({ id: app.id })
+      .from(app)
+      .where(and(eq(app.ownerId, userId), inArray(app.status, [...ACTIVE_STATUSES])))
+      .limit(1);
+    const [next] = await tx
+      .select({ id: app.id, name: app.name })
+      .from(app)
+      .where(and(eq(app.ownerId, userId), eq(app.status, "queued")))
+      .orderBy(asc(app.createdAt), asc(app.id))
+      .limit(1);
+    if (active || !next) return { ok: true, value: { nowMatching: null } };
+    // The number of owners waiting is unchanged, so this can't complete a cohort.
+    await tx.update(app).set({ status: "in_matchmaking", updatedAt: now }).where(eq(app.id, next.id));
+    return { ok: true, value: { nowMatching: next.name } };
+  });
+}
+
+/** Delete a draft and its setup progress for good. Apps that reached a cohort are kept for their reports. */
+export async function deleteDraft(userId: string, appId: string): Promise<SetupResult<null>> {
+  return db.transaction(async (tx) => {
+    const own = await ownApp(tx, userId, appId);
+    if (!own) return NOT_FOUND;
+    if (own.status !== "draft") {
+      return { ok: false, status: 409, error: "Only an app that's still in setup can be deleted" };
+    }
+    await tx.delete(app).where(eq(app.id, appId));
+    return { ok: true, value: null };
+  });
 }
